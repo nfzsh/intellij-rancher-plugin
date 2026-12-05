@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  仅在 IDE 捆绑了 MCP Server 插件（2025.3+）时加载。
+
+  这里不写进主 plugin.xml，是因为 `com.intellij.mcpServer` 在老版本 IDE 中不存在：
+  若写成硬依赖，2023.1~2025.2 的用户会直接加载失败。
+  改为可选依赖 + 独立配置文件后：
+  - 有 MCP Server 的 IDE：注册工具集，AI 客户端可用
+  - 没有的：跳过本文件，插件主功能不受影响
+-->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <mcpServer.mcpToolset implementation="com.github.nfzsh.intellijrancherplugin.mcp.RancherMcpToolset"/>
+    </extensions>
+</idea-plugin>

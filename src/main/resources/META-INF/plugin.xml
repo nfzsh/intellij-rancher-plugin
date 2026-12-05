@@ -83,6 +83,12 @@
     <depends>com.intellij.modules.platform</depends>
     <!-- 终端能力（Remote Shell）依赖 Terminal 插件；2023.1+ 均内置 -->
     <depends>org.jetbrains.plugins.terminal</depends>
+    <!--
+      MCP Server 自 2025.3 起随 IDE 捆绑，老版本没有。
+      必须用 optional 依赖，否则 2023.1~2025.2 的用户会因缺少该插件而无法加载。
+      工具集注册在 rancher-mcp.xml，由平台按需加载。
+    -->
+    <depends optional="true" config-file="rancher-mcp.xml">com.intellij.mcpServer</depends>
     <resource-bundle>messages.MyBundle</resource-bundle>
 
     <extensions defaultExtensionNs="com.intellij">
@@ -102,15 +108,6 @@
         <editorNotificationProvider
                 implementation="com.github.nfzsh.intellijrancherplugin.actions.DeploymentEditorNotificationProvider"/>
         <notificationGroup id="Rancher Token" displayType="BALLOON" isLogByDefault="true"/>
-    </extensions>
-
-    <!--
-      JetBrains 内置的 MCP Server（2025.3+ 随 IDE 捆绑）会为 AI 客户端
-      （Claude Code / Junie 等）暴露 IDE 工具。下面注册本插件自己的工具集，
-      让 AI 可以直接读取 Rancher 的集群/命名空间/工作负载信息。
-    -->
-    <extensions defaultExtensionNs="com.intellij">
-        <mcpServer.mcpToolset implementation="com.github.nfzsh.intellijrancherplugin.mcp.RancherMcpToolset"/>
     </extensions>
 
 </idea-plugin>
