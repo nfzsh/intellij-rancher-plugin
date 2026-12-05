@@ -65,7 +65,7 @@ class RancherActionManager(private val project: Project) {
         
         val consoleView = TextConsoleBuilderFactory.getInstance().createBuilder(project).console
         val logContent =
-            ContentFactory.SERVICE.getInstance().createContent(consoleView.component, "console_$podName", false).apply {
+            ContentFactory.getInstance().createContent(consoleView.component, "console_$podName", false).apply {
                 isCloseable = true
             }
         remoteToolWindow?.apply {
@@ -97,7 +97,7 @@ class RancherActionManager(private val project: Project) {
         val parentDisposable = Disposer.newDisposable("ShellDisposable_$podName")
         val terminalWidget = JBTerminalWidget(project, terminalSettingsProvider, parentDisposable)
         val shellContent =
-            ContentFactory.SERVICE.getInstance().createContent(terminalWidget.component, "shell_$podName", false)
+            ContentFactory.getInstance().createContent(terminalWidget.component, "shell_$podName", false)
                 .apply {
                     isCloseable = true
                 }

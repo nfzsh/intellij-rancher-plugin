@@ -1,0 +1,1928 @@
+{
+ "kind": "DeploymentList",
+ "apiVersion": "apps/v1",
+ "metadata": {
+  "resourceVersion": "1120172851"
+ },
+ "items": [
+  {
+   "metadata": {
+    "name": "fe-demo-linktools",
+    "namespace": "demo-01431764",
+    "uid": "fd7a4d76-bab1-42f9-960c-c46c7be63119",
+    "resourceVersion": "1116518122",
+    "generation": 4,
+    "creationTimestamp": "2026-12-01T12:39:04Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "fe-demo-linktools"
+     }
+    },
+    "template": {
+     "metadata": {
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      },
+      "annotations": {
+       "cattle.io/timestamp": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "fe-demo-linktools",
+        "image": "registry.example.com/sds/fe-demo-linktools:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 80,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 4,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T06:37:40Z",
+      "lastTransitionTime": "2026-12-01T12:51:18Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"fe-demo-linktools-9c69567c9\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-03T08:42:42Z",
+      "lastTransitionTime": "2026-12-03T08:42:42Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-ai-center",
+    "namespace": "demo-01431764",
+    "uid": "b8e963b4-6575-43d5-8924-417d21fd8d4a",
+    "resourceVersion": "1119963272",
+    "generation": 6,
+    "creationTimestamp": "2026-12-05T07:01:53Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-ai-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "namespace": "demo-01431764",
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-ai-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-ai-center:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 9584,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 6,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T07:04:09Z",
+      "lastTransitionTime": "2026-12-05T07:01:53Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-ai-center-6684d9cbfb\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T07:11:10Z",
+      "lastTransitionTime": "2026-12-05T07:11:10Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-area-center",
+    "namespace": "demo-01431764",
+    "uid": "4f4cc0f5-a9bd-4053-add4-e3b7c407cb68",
+    "resourceVersion": "1118336820",
+    "generation": 10,
+    "creationTimestamp": "2026-12-02T06:18:10Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-area-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      },
+      "annotations": {
+       "cattle.io/timestamp": "REDACTED",
+       "time": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-area-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-area-center:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 8181,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 10,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T06:56:35Z",
+      "lastTransitionTime": "2026-12-02T06:18:10Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-area-center-7b9d6d9695\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-04T10:17:22Z",
+      "lastTransitionTime": "2026-12-04T10:17:22Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-common-center",
+    "namespace": "demo-01431764",
+    "uid": "29e497e0-814a-416e-87d5-52fb8972f48e",
+    "resourceVersion": "1120102764",
+    "generation": 4,
+    "creationTimestamp": "2026-12-02T06:46:55Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-common-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "namespace": "demo-01431764",
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-common-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-common-center:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 9067,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 4,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-04T02:56:24Z",
+      "lastTransitionTime": "2026-12-02T06:46:55Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-common-center-686747c6d7\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T08:55:27Z",
+      "lastTransitionTime": "2026-12-05T08:55:27Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-common-web",
+    "namespace": "demo-01431764",
+    "uid": "bc95bcb2-9892-4259-8f06-d9e1cd4e088b",
+    "resourceVersion": "1116079220",
+    "generation": 2,
+    "creationTimestamp": "2026-12-03T03:16:44Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-common-web"
+     }
+    },
+    "template": {
+     "metadata": {
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-common-web",
+        "image": "registry.example.com/sfsrm/java-sds/demo-common-web:master",
+        "ports": [
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         },
+         {
+          "name": "http",
+          "containerPort": 8430,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 2,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-03T03:16:52Z",
+      "lastTransitionTime": "2026-12-03T03:16:52Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     },
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-03T03:16:52Z",
+      "lastTransitionTime": "2026-12-03T03:16:44Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-common-web-55cd999d7\" has successfully progressed."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-courier-center",
+    "namespace": "demo-01431764",
+    "uid": "25d3488a-4167-40a8-b8d7-6df34848a820",
+    "resourceVersion": "1119851503",
+    "generation": 3,
+    "creationTimestamp": "2026-12-02T06:36:53Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-courier-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-courier-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-courier-center:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 9299,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 3,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T06:36:59Z",
+      "lastTransitionTime": "2026-12-02T06:36:53Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-courier-center-5c64db4559\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T05:59:20Z",
+      "lastTransitionTime": "2026-12-05T05:59:20Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-headmanage-center",
+    "namespace": "demo-01431764",
+    "uid": "6ec42560-df40-4707-8c92-c6717944bb94",
+    "resourceVersion": "1119986808",
+    "generation": 4,
+    "creationTimestamp": "2026-12-03T02:52:28Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-headmanage-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "namespace": "demo-01431764",
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-headmanage-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-headmanage-center:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 9911,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 4,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-03T06:14:33Z",
+      "lastTransitionTime": "2026-12-03T06:14:25Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-headmanage-center-7d5bc5dd77\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T07:25:28Z",
+      "lastTransitionTime": "2026-12-05T07:25:28Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-headmanage-pc-web",
+    "namespace": "demo-01431764",
+    "uid": "8f091179-5146-48fb-b87b-50ae2bef96d6",
+    "resourceVersion": "1119925288",
+    "generation": 3,
+    "creationTimestamp": "2026-12-03T02:52:34Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-headmanage-pc-web"
+     }
+    },
+    "template": {
+     "metadata": {
+      "namespace": "demo-01431764",
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-headmanage-pc-web",
+        "image": "registry.example.com/sfsrm/java-sds/demo-headmanage-pc-web:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 8991,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 3,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-03T06:14:18Z",
+      "lastTransitionTime": "2026-12-03T06:14:11Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-headmanage-pc-web-54588cfb66\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T06:49:43Z",
+      "lastTransitionTime": "2026-12-05T06:49:43Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-schedule-center",
+    "namespace": "demo-01431764",
+    "uid": "a9fbb746-aabc-48dd-ba32-0f4e5065c48f",
+    "resourceVersion": "1114647293",
+    "generation": 4,
+    "creationTimestamp": "2026-12-02T06:08:27Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-schedule-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-schedule-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-schedule-center:master",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 9372,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 4,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T06:08:33Z",
+      "lastTransitionTime": "2026-12-02T06:08:33Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     },
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T06:08:33Z",
+      "lastTransitionTime": "2026-12-02T06:08:27Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-schedule-center-66586f74b9\" has successfully progressed."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-schedule-dispatch-center",
+    "namespace": "demo-01431764",
+    "uid": "3ef184e5-3a82-4310-8b17-a2a6826ec420",
+    "resourceVersion": "1120090065",
+    "generation": 22,
+    "creationTimestamp": "2026-11-03T03:51:59Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-schedule-dispatch-center"
+     }
+    },
+    "template": {
+     "metadata": {
+      "namespace": "demo-01431764",
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      },
+      "annotations": {
+       "cattle.io/timestamp": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-schedule-dispatch-center",
+        "image": "registry.example.com/sfsrm/java-sds/demo-schedule-dispatch-center:feature-dispatch-plan-release",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 8636,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 22,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-04T08:51:34Z",
+      "lastTransitionTime": "2026-11-03T03:51:59Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-schedule-dispatch-center-6b4f94589f\" has successfully progressed."
+     },
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-05T08:46:46Z",
+      "lastTransitionTime": "2026-12-05T08:46:46Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     }
+    ]
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-schedule-pc-web",
+    "namespace": "demo-01431764",
+    "uid": "ea7d7941-2778-432c-b2f9-6ee8037bd436",
+    "resourceVersion": "1115066376",
+    "generation": 6,
+    "creationTimestamp": "2026-12-02T06:08:35Z",
+    "annotations": {
+     "deployment.kubernetes.io/revision": "REDACTED",
+     "field.cattle.io/publicEndpoints": "REDACTED"
+    }
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "demo-schedule-pc-web"
+     }
+    },
+    "template": {
+     "metadata": {
+      "namespace": "demo-01431764",
+      "creationTimestamp": null,
+      "labels": {
+       "app": "REDACTED"
+      },
+      "annotations": {
+       "cattle.io/timestamp": "REDACTED"
+      }
+     },
+     "spec": {
+      "volumes": [
+       {
+        "name": "log",
+        "hostPath": {
+         "path": "/home/work/logs/",
+         "type": "DirectoryOrCreate"
+        }
+       }
+      ],
+      "containers": [
+       {
+        "name": "demo-schedule-pc-web",
+        "image": "registry.example.com/sfsrm/java-sds/demo-schedule-pc-web:feature-dispatch-plan-release",
+        "ports": [
+         {
+          "name": "http",
+          "containerPort": 9870,
+          "protocol": "TCP"
+         },
+         {
+          "name": "debug",
+          "containerPort": 5005,
+          "protocol": "TCP"
+         },
+         {
+          "name": "jacoco",
+          "containerPort": 15009,
+          "protocol": "TCP"
+         }
+        ],
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "env-list"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "JAVA_JVM_OPTS",
+          "value": "REDACTED"
+         },
+         {
+          "name": "APP_NAME",
+          "value": "REDACTED"
+         },
+         {
+          "name": "POD_NAME",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.name"
+           }
+          }
+         },
+         {
+          "name": "NAME_SPACE",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "metadata.namespace"
+           }
+          }
+         },
+         {
+          "name": "POD_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.podIP"
+           }
+          }
+         },
+         {
+          "name": "SFTC_NODE_IP",
+          "valueFrom": {
+           "fieldRef": {
+            "apiVersion": "v1",
+            "fieldPath": "status.hostIP"
+           }
+          }
+         }
+        ],
+        "resources": {
+         "requests": {
+          "cpu": "100m",
+          "memory": "512Mi"
+         }
+        },
+        "volumeMounts": [
+         {
+          "name": "log",
+          "mountPath": "/app/logs",
+          "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+         }
+        ],
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "imagePullPolicy": "Always",
+        "stdin": true,
+        "tty": true
+       }
+      ],
+      "restartPolicy": "Always",
+      "terminationGracePeriodSeconds": 30,
+      "dnsPolicy": "ClusterFirst",
+      "securityContext": {},
+      "schedulerName": "default-scheduler"
+     }
+    },
+    "strategy": {
+     "type": "RollingUpdate",
+     "rollingUpdate": {
+      "maxUnavailable": "25%",
+      "maxSurge": "25%"
+     }
+    },
+    "revisionHistoryLimit": 10,
+    "progressDeadlineSeconds": 600
+   },
+   "status": {
+    "observedGeneration": 6,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "conditions": [
+     {
+      "type": "Available",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T06:08:44Z",
+      "lastTransitionTime": "2026-12-02T06:08:44Z",
+      "reason": "MinimumReplicasAvailable",
+      "message": "Deployment has minimum availability."
+     },
+     {
+      "type": "Progressing",
+      "status": "True",
+      "lastUpdateTime": "2026-12-02T12:13:37Z",
+      "lastTransitionTime": "2026-12-02T06:08:35Z",
+      "reason": "NewReplicaSetAvailable",
+      "message": "ReplicaSet \"demo-schedule-pc-web-77b56cc9fc\" has successfully progressed."
+     }
+    ]
+   }
+  }
+ ]
+}

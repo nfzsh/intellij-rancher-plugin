@@ -1,6 +1,10 @@
 package com.github.nfzsh.intellijrancherplugin.services
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.google.gson.Gson
+import com.google.gson.JsonParser
+import com.github.nfzsh.intellijrancherplugin.api.K8sResourceParser
+import com.github.nfzsh.intellijrancherplugin.api.RancherApiAdapter
+import com.github.nfzsh.intellijrancherplugin.api.RancherHttpResponse
 import com.github.nfzsh.intellijrancherplugin.listeners.ConfigChangeListener
 import com.github.nfzsh.intellijrancherplugin.listeners.ConfigChangeNotifier
 import com.github.nfzsh.intellijrancherplugin.listeners.RancherDataLoadedNotifier
@@ -37,7 +41,14 @@ class RancherInfoService(private val project: Project) : Disposable {
     @Volatile
     var basicInfo: MutableList<Triple<String, String, String>> = mutableListOf()
 
+    /** 单次刷新用的 Alarm：用户在设置中改配置时用它立即刷新一次 */
     private val refreshAlarm = Alarm(Alarm.ThreadToUse.POOLED_THREAD, this)
+
+    /** 定时轮询用的独立 Alarm，与单次刷新互不取消 */
+    private val autoRefreshAlarm = Alarm(Alarm.ThreadToUse.POOLED_THREAD, this)
+
+    /** 防止自动刷新与手动刷新并发拉取，避免重复请求把 UI 冲掉 */
+    private val refreshInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
     init {
         // 仅注册配置变更监听器，不立即加载
@@ -52,79 +63,145 @@ class RancherInfoService(private val project: Project) : Disposable {
     /** 懒加载入口：首次调用时触发异步加载 */
     fun ensureLoaded() {
         if (basicInfo.isEmpty()) refreshAsync()
-
     }
 
     /** 对外暴露刷新接口 */
     fun refreshAsync() {
         refreshAlarm.cancelAllRequests()
-        refreshAlarm.addRequest({
-            ApplicationManager.getApplication().executeOnPooledThread {
-                try {
-                    val info = fetchInfoSync()
-                    ApplicationManager.getApplication().invokeLater {
-                        basicInfo = info
-                        // ✅ 发出事件
-                        project.messageBus.syncPublisher(RancherDataLoadedNotifier.TOPIC).onDataLoaded()
-                    }
-                } catch (e: Exception) {
-                    thisLogger().warn("Failed to refresh Rancher info", e)
-                }
-            }
-        }, 0)
+        refreshAlarm.addRequest({ doRefresh() }, 0)
     }
 
-    /** 启动定时刷新（60s），仅在首次成功加载后调用 */
+    /**
+     * 执行一次真正的刷新。
+     *
+     * 说明：原实现里 `startAutoRefresh` 先调用 `refreshAsync()`（其内部会排一个 0 延迟任务），
+     * 紧接着又调用 `cancelAllRequests()`，会把刚排进去的任务取消掉，
+     * 导致定时刷新实际上从未生效。现在拆成独立 Alarm + 独立方法，两者不再互相取消。
+     */
+    private fun doRefresh() {
+        if (!refreshInFlight.compareAndSet(false, true)) {
+            return
+        }
+        ApplicationManager.getApplication().executeOnPooledThread {
+            try {
+                val info = fetchInfoSync()
+                ApplicationManager.getApplication().invokeLater {
+                    basicInfo = info
+                    project.messageBus.syncPublisher(RancherDataLoadedNotifier.TOPIC).onDataLoaded()
+                }
+            } catch (e: Exception) {
+                thisLogger().warn("Failed to refresh Rancher info", e)
+            } finally {
+                refreshInFlight.set(false)
+            }
+        }
+    }
+
+    /** 启动定时刷新（默认 60s） */
     fun startAutoRefresh(intervalMillis: Long = 60_000L) {
-        refreshAlarm.cancelAllRequests()
-        refreshAlarm.addRequest({
-            refreshAsync()
-            startAutoRefresh(intervalMillis)
+        autoRefreshAlarm.cancelAllRequests()
+        scheduleAutoRefresh(intervalMillis)
+    }
+
+    private fun scheduleAutoRefresh(intervalMillis: Long) {
+        autoRefreshAlarm.addRequest({
+            try {
+                doRefresh()
+            } finally {
+                // 重新排下一次，保证即使本次刷新抛异常轮询也不会中断
+                scheduleAutoRefresh(intervalMillis)
+            }
         }, intervalMillis)
     }
 
-    /** 同步获取数据，仅后台线程调用 */
+    /**
+     * 加载集群/项目/命名空间拓扑。
+     *
+     * 通过 [RancherApiAdapter] 自适应：优先 K8s 代理，探测失败自动回落 v3，
+     * 让同一份代码同时兼容新老 Rancher（v3 在官方已属 legacy，不保证向后兼容）。
+     */
     private fun fetchInfoSync(): MutableList<Triple<String, String, String>> {
-        val list: Any? = getDataSync("/v3/projects")
+        val adapter = RancherApiAdapter { path -> getJsonResponse(path) ?: RancherHttpResponse(0, "") }
         val result = mutableListOf<Triple<String, String, String>>()
-        if (list is List<*>) {
-            list.forEach { item ->
-                if (item is Map<*, *>) {
-                    val projectId = item["id"] as? String ?: return@forEach
-                    val cluster = projectId.split(":")[0]
-                    val namespaces = fetchNamespacesSync(cluster, projectId)
-                    namespaces.forEach { result.add(Triple(cluster, projectId, it)) }
-                }
+        try {
+            adapter.loadTopology().forEach { ns ->
+                result.add(Triple(ns.cluster, ns.projectId, ns.namespace))
             }
+            thisLogger().info("Rancher topology loaded via ${adapter.flavor}: ${result.size} namespaces")
+        } catch (e: Exception) {
+            thisLogger().warn("Failed to load Rancher topology", e)
         }
         return result
     }
 
-    private fun fetchNamespacesSync(cluster: String, projectId: String): List<String> {
-        val list: Any? = getDataSync("/v3/clusters/$cluster/namespaces")
-        val ns = mutableListOf<String>()
-        if (list is List<*>) {
-            list.forEach { item ->
-                if (item is Map<*, *>) {
-                    val nsId = item["id"] as? String
-                    if (nsId != null && projectId == item["projectId"]) ns.add(nsId)
-                }
-            }
-        }
-        return ns
-    }
-
     /* ------------------ 以下为原逻辑，仅改为同步版本 ------------------ */
 
-    fun getDeployments(project: String): MutableList<String> {
-        val list: Any? = getDataSync("/v3/project/$project/deployments")
-        val names = mutableListOf<String>()
-        if (list is List<*>) list.forEach { item ->
-            if (item is Map<*, *>) (item["containers"] as? List<*>)?.forEach { c ->
-                if (c is Map<*, *>) c["name"]?.let { names.add(it.toString()) }
-            }
+    /**
+     * 一次性取出某个命名空间下的全部 deployment 名称走 Kubernetes API。
+     *
+     * 注意两个问题：
+     * 1. 原实现走 `/v3/project/{id}/deployments`（legacy，官方不保证兼容），
+     *    且返回的是**整个项目**的 deployment，被上层挂到了项目下每个命名空间上，属于数据错位；
+     * 2. 现在是按命名空间取数，既修正错位，又迁移到版本无关的 K8s 路径。
+     */
+    fun getDeployments(cluster: String, namespace: String): MutableList<String> {
+        val resp = try {
+            getJsonResponse("/k8s/clusters/$cluster/apis/apps/v1/namespaces/$namespace/deployments")
+        } catch (e: Exception) {
+            thisLogger().debug("List deployments of $namespace failed", e)
+            return mutableListOf()
         }
-        return names
+        return K8sResourceParser.parseDeploymentNames(resp?.body).toMutableList()
+    }
+
+    /**
+     * 一次性取出某个命名空间下「deployment 名称 → 运行中的 Pod 列表」。
+     *
+     * 同样迁移到 Kubernetes API。Pod 的归属需要 Pod → ReplicaSet → Deployment 两跳，
+     * 这里对 ReplicaSet 查询做去重缓存，避免每个 Pod 各查一次。
+     *
+     * 解析细节见 [K8sResourceParser]（纯函数，有真实数据回归测试）。
+     */
+    fun getPodsByDeployment(cluster: String, namespace: String): Map<String, List<String>> {
+        val resp = try {
+            getJsonResponse("/k8s/clusters/$cluster/api/v1/namespaces/$namespace/pods")
+        } catch (e: Exception) {
+            thisLogger().debug("List pods of $namespace failed", e)
+            return emptyMap()
+        }
+
+        // ReplicaSet 名 → Deployment 名，同一命名空间内复用
+        val replicaSetCache = mutableMapOf<String, String?>()
+        val result = LinkedHashMap<String, MutableList<String>>()
+        K8sResourceParser.parseRunningPodsByOwner(resp?.body).forEach { (owner, pods) ->
+            // owner 是 ReplicaSet 名时，需要再查一次拿到真正的 Deployment 名。
+            // 不能简单截掉末尾 hash：`sds-ai-center-6684d9cbfb` 去掉最后一段会得到错误名字。
+            val deploymentName = replicaSetCache.getOrPut(owner) {
+                resolveDeploymentOfReplicaSet(cluster, namespace, owner)
+            } ?: owner
+            result.getOrPut(deploymentName) { mutableListOf() }.addAll(pods)
+        }
+        return result
+    }
+
+    /**
+     * 通过 ReplicaSet 的 ownerReferences 找到其所属 Deployment。
+     *
+     * ReplicaSet 上带有 `ownerReferences[0].name`，直接就是 Deployment 名，无需从名字里猜 hash。
+     */
+    private fun resolveDeploymentOfReplicaSet(
+        cluster: String,
+        namespace: String,
+        replicaSetName: String
+    ): String? {
+        val resp = try {
+            getJsonResponse(
+                "/k8s/clusters/$cluster/apis/apps/v1/namespaces/$namespace/replicasets/$replicaSetName"
+            )
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        return K8sResourceParser.parseDeploymentOfReplicaSet(resp.body)
     }
 
     fun getDeploymentDetail(
@@ -146,7 +223,7 @@ class RancherInfoService(private val project: Project) : Disposable {
         deploymentData: String
     ): DeploymentUpdateResult {
         val (host, key) = getSetting()
-        val client = createUnsafeOkHttpClient()
+        val client = okHttpClient
         val url = "https://${host.trimEnd('/')}/k8s/clusters/${basicInfo.first.trimEnd('/')}/apis/apps/v1/namespaces/${basicInfo.third}/deployments/$deploymentName"
         val body = deploymentData.toRequestBody("application/yaml; charset=utf-8".toMediaTypeOrNull())
         val req = Request.Builder().url(url).header("Authorization", key)
@@ -163,7 +240,7 @@ class RancherInfoService(private val project: Project) : Disposable {
 
     fun redeploy(deploymentName: String, basicInfo: Triple<String, String, String>): Boolean {
         val (host, key) = getSetting()
-        val client = createUnsafeOkHttpClient()
+        val client = okHttpClient
         val url = "https://${host.trimEnd('/')}/v3/project/${basicInfo.second}/workloads/deployment:${basicInfo.third}:$deploymentName?action=redeploy"
         val req = Request.Builder().url(url).header("Authorization", key).post("".toRequestBody(null)).build()
         return client.newCall(req).execute().code == 200
@@ -184,13 +261,208 @@ class RancherInfoService(private val project: Project) : Disposable {
         }
         return pods
     }
+    /**
+     * 拉取 Pod 日志（非流式，供 MCP / 一次性读取使用）。
+     *
+     * 与 [getLogs]（WebSocket 流式）互补：这里用普通 HTTP GET，
+     * 限制条数后可一次性返回，避免 AI 调用时挂住连接。
+     *
+     * @param tailLines 最多返回的行数，默认 200
+     */
+    fun fetchPodLogs(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        container: String? = null,
+        tailLines: Int = 200
+    ): String {
+        val (host, key) = getSetting()
+        if (host.isBlank() || key.isBlank()) return ""
+        val containerParam = container?.takeIf { it.isNotBlank() }
+            ?.let { "&container=${java.net.URLEncoder.encode(it, "UTF-8")}" }.orEmpty()
+        val url = "https://$host" +
+            "k8s/clusters/$cluster/api/v1/namespaces/$namespace/pods/$podName/log" +
+            "?timestamps=true&tailLines=$tailLines$containerParam"
+        val req = Request.Builder()
+            .url(url)
+            .header("Authorization", key)
+            .get()
+            .build()
+        return try {
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (resp.code == 200) resp.body?.string().orEmpty()
+                else "读取日志失败：HTTP ${resp.code} ${resp.body?.string().orEmpty()}"
+            }
+        } catch (e: Exception) {
+            thisLogger().warn("Failed to fetch pod logs", e)
+            "读取日志失败：${e.message}"
+        }
+    }
+
+    /**
+     * 从 Pod 下载文件。
+     *
+     * 优先用 `cat` 直接读取（绝大多数镜像都有），失败再退回 `tar` 方式
+     * （`tar` 能保留元数据，但最小化镜像常常没有）。
+     */
+    fun downloadFileFromPod(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        remotePath: String,
+        container: String? = null
+    ): ByteArray? {
+        // 方式一：cat，最简单也最通用
+        execAndCollect(cluster, namespace, podName, container, listOf("cat", remotePath))
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+
+        // 方式二：tar，兼容把 cat 替换掉或缺少 cat 的镜像
+        val dir = remotePath.substringBeforeLast('/', ".")
+        val fileName = remotePath.substringAfterLast('/')
+        val tarBytes = execAndCollect(
+            cluster, namespace, podName, container,
+            listOf("tar", "cf", "-", "-C", dir, fileName)
+        ) ?: return null
+        return TarExtractor.extractFirstFile(tarBytes)
+    }
+
+    /**
+     * 上传文件到 Pod（等价 `kubectl cp /local pod:/remote`）。
+     */
+    fun uploadFileToPod(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        remoteDir: String,
+        fileName: String,
+        content: ByteArray,
+        container: String? = null
+    ): Boolean {
+        val tar = TarExtractor.buildSingleFileTar(fileName, content)
+        val result = execAndCollect(
+            cluster, namespace, podName, container,
+            listOf("tar", "xf", "-", "-C", remoteDir),
+            stdin = tar
+        )
+        return result != null
+    }
+
+    /**
+     * 在 Pod 内执行命令并收集 stdout（非交互）。
+     *
+     * 使用 exec 子资源的 `v4.channel.k8s.io` 协议：
+     * 每帧首字节是通道号（0=stdin 1=stdout 2=stderr 3=error），其余为 base64 数据。
+     * 该通道在 Rancher 2.6+ 均支持；2.16 源码中 exec 另受服务端 `pod-shell` 特性开关控制（默认开启）。
+     */
+    fun execAndCollect(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        container: String?,
+        command: List<String>,
+        stdin: ByteArray? = null,
+        timeoutSeconds: Long = 60
+    ): ByteArray? {
+        val (host, key) = getSetting()
+        if (host.isBlank() || key.isBlank()) return null
+        val cmdParams = command.joinToString("") {
+            "&command=${java.net.URLEncoder.encode(it, "UTF-8")}"
+        }
+        val containerParam = container?.takeIf { it.isNotBlank() }
+            ?.let { "&container=${java.net.URLEncoder.encode(it, "UTF-8")}" }.orEmpty()
+        val url = "wss://${host}k8s/clusters/$cluster/api/v1/namespaces/$namespace/pods/$podName/exec" +
+            "?stdout=1&stderr=1&stdin=1&tty=0$containerParam$cmdParams"
+
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", key)
+            // 优先 v5（支持 stdin 半关闭），不支持时服务端会协商回退到 v4
+            .header("Sec-WebSocket-Protocol", "v5.channel.k8s.io, v4.channel.k8s.io")
+            .build()
+
+        val stdout = java.io.ByteArrayOutputStream()
+        val stderr = java.io.ByteArrayOutputStream()
+        val latch = java.util.concurrent.CountDownLatch(1)
+        // 用原子标记代替 @Volatile 局部变量：回调在 OkHttp 线程，读取在调用方线程
+        val remoteFailed = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        val ws = okHttpClient.newWebSocket(request, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                handleFrame(bytes.toByteArray())
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                handleFrame(text.toByteArray(Charsets.UTF_8))
+            }
+
+            private fun handleFrame(raw: ByteArray) {
+                if (raw.isEmpty()) return
+                // v4/v5 帧：首字节是通道号，其余为原始数据（非 base64）
+                val channel = raw[0].toInt() and 0xFF
+                val payload = raw.copyOfRange(1, raw.size)
+                when (channel) {
+                    1 -> stdout.write(payload)
+                    2 -> stderr.write(payload)
+                    3 -> {
+                        // 通道 3 是 metav1.Status 的 JSON。
+                        // 实测：命令成功时也会发一帧 {"metadata":{},"status":"Success"}，
+                        // 因此不能「见到 channel 3 就判定失败」，必须看 status 字段。
+                        val text = String(payload, Charsets.UTF_8)
+                        thisLogger().debug("exec status: $text")
+                        if (!text.contains("\"status\":\"Success\"")) {
+                            remoteFailed.set(true)
+                        }
+                    }
+                    255 -> Unit // v5 的关流信号
+                    else -> Unit
+                }
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(1000, null)
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                latch.countDown()
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                thisLogger().debug("Pod exec failed: ${t.message}", t)
+                remoteFailed.set(true)
+                latch.countDown()
+            }
+        })
+
+        // stdin 写入通道 0（原始字节，非 base64）
+        stdin?.let { data ->
+            val frame = ByteArray(data.size + 1)
+            frame[0] = 0
+            System.arraycopy(data, 0, frame, 1, data.size)
+            ws.send(ByteString.of(*frame))
+        }
+
+        val completed = latch.await(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
+        runCatching { ws.close(1000, null) }
+        if (!completed) {
+            thisLogger().warn("Pod exec timed out after ${timeoutSeconds}s")
+            return null
+        }
+        if (remoteFailed.get()) {
+            // 命令非零退出（通道 3 有状态帧）时仍可能带回部分输出，交由调用方判断
+            thisLogger().debug("Pod exec reported non-zero exit; stderr=${String(stderr.toByteArray())}")
+            return null
+        }
+        return stdout.toByteArray()
+    }
+
     fun getLogs(
         basicInfo: Triple<String, String, String>,
         deploymentName: String,
         podName: String,
         consoleView: ConsoleView
     ): WebSocket {
-        val client = createUnsafeOkHttpClient()
+        val client = okHttpClient
         val setting = getSetting()
         val request = Request.Builder()
             .url("wss://${setting.first}k8s/clusters/${basicInfo.first}/api/v1/namespaces/${basicInfo.third}/pods/${podName}/log?previous=false&follow=true&timestamps=false&pretty=true&container=${deploymentName}&sinceSeconds=100&sockId=5")
@@ -236,7 +508,7 @@ class RancherInfoService(private val project: Project) : Disposable {
         val setting = getSetting()
         val webSocketUrl =
             "wss://${setting.first}k8s/clusters/${basicInfo.first}/api/v1/namespaces/${basicInfo.third}/pods/${podName}/exec?container=${deploymentName}&stdout=1&stdin=1&stderr=1&tty=1&command=%2Fbin%2Fsh&command=-c&command=TERM%3Dxterm-256color%3B%20export%20TERM%3B%20%5B%20-x%20%2Fbin%2Fbash%20%5D%20%26%26%20(%5B%20-x%20%2Fusr%2Fbin%2Fscript%20%5D%20%26%26%20%2Fusr%2Fbin%2Fscript%20-q%20-c%20%22%2Fbin%2Fbash%22%20%2Fdev%2Fnull%20%7C%7C%20exec%20%2Fbin%2Fbash)%20%7C%7C%20exec%20%2Fbin%2Fsh"
-        val client = createUnsafeOkHttpClient()
+        val client = okHttpClient
         val request = Request.Builder()
             .url(webSocketUrl)
             .header("Authorization", setting.second)
@@ -359,6 +631,12 @@ class RancherInfoService(private val project: Project) : Disposable {
         }
         return true
     }
+
+    /**
+     * AI 客户端通过 MCP 触发写操作（如重新部署）是否被允许。
+     * 由用户在全局设置中显式开启，默认关闭。
+     */
+    fun isMcpWriteAllowed(): Boolean = com.github.nfzsh.intellijrancherplugin.settings.GlobalSettings.instance.allowMcpWrites
     /* ------------------ 工具方法 ------------------ */
 
     private fun getSetting(): Pair<String, String> {
@@ -371,6 +649,31 @@ class RancherInfoService(private val project: Project) : Disposable {
     private fun getDataSync(url: String): Any? {
         val (host, key) = getSetting()
         return Companion.getData(url, host, key)
+    }
+
+    /**
+     * 发起 GET 并返回可解析的响应对象。
+     *
+     * 与 [getDataSync] 的区别：返回状态码而非直接抛异常，
+     * 便于探测类调用区分「资源不存在」和「网络失败」。
+     */
+    private fun getJsonResponse(path: String): RancherHttpResponse? {
+        val (host, key) = getSetting()
+        if (host.isBlank() || key.isBlank()) return null
+        val req = Request.Builder()
+            .url("https://$host${path.removePrefix("/")}")
+            .header("Authorization", key)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        return try {
+            okHttpClient.newCall(req).execute().use { resp ->
+                RancherHttpResponse(resp.code, resp.body?.string().orEmpty())
+            }
+        } catch (e: Exception) {
+            thisLogger().debug("GET $path failed", e)
+            null
+        }
     }
 
     private fun getYamlDataSync(url: String): String? {
@@ -393,6 +696,8 @@ class RancherInfoService(private val project: Project) : Disposable {
     /* ------------------ 静态工具 ------------------ */
 
     companion object {
+        /** JSON 解析使用，线程安全，可复用 */
+        private val GSON = Gson()
         @JvmStatic
         fun getTokenExpiredTime(host: String, apiKey: String): LocalDateTime? {
             if (host.isBlank() || apiKey.isBlank()) return null
@@ -415,7 +720,7 @@ class RancherInfoService(private val project: Project) : Disposable {
 
         private fun getData(url: String, host: String, apiKey: String): Any? {
             if (host.isBlank() || apiKey.isBlank()) return null
-            val client = createUnsafeOkHttpClient()
+            val client = okHttpClient
             val req = Request.Builder()
                 .url("https://$host$url")
                 .header("Authorization", apiKey)
@@ -424,13 +729,17 @@ class RancherInfoService(private val project: Project) : Disposable {
             return client.newCall(req).execute().use { resp ->
                 if (resp.code != 200) throw IllegalArgumentException("HTTP ${resp.code}")
                 val json = resp.body?.string() ?: throw IllegalArgumentException("Empty body")
-                ObjectMapper().readValue(json, Map::class.java)["data"]
+                // 用平台自带的 Gson 替代 Jackson，避免额外依赖与类加载器冲突
+                val root = JsonParser.parseString(json).asJsonObject
+                val data = root.get("data") ?: return null
+                // 交由调用方按 Map/List 处理
+                GSON.fromJson(data, Any::class.java)
             }
         }
 
         private fun getYamlData(url: String, host: String, apiKey: String): String? {
             if (host.isBlank() || apiKey.isBlank()) return null
-            val client = createUnsafeOkHttpClient()
+            val client = okHttpClient
             val req = Request.Builder()
                 .url("https://$host$url")
                 .header("Authorization", apiKey)
@@ -443,19 +752,31 @@ class RancherInfoService(private val project: Project) : Disposable {
             }
         }
 
+    /**
+     * 复用的 OkHttpClient 单例。
+     *
+     * 原实现每次请求都新建一个 client（连同新的 SSLContext/TrustManager 和连接池），
+     * 会造成大量短命线程与连接池泄漏；这里改为懒加载的全局单例。
+     */
+        internal val okHttpClient: OkHttpClient by lazy { createUnsafeOkHttpClient() }
+
         private fun createUnsafeOkHttpClient(): OkHttpClient {
-            val trustAll = object : X509TrustManager {
-                override fun checkClientTrusted(c: Array<X509Certificate>?, t: String?) {}
-                override fun checkServerTrusted(c: Array<X509Certificate>?, t: String?) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-            }
-            val ssl = SSLContext.getInstance("TLS").apply {
-                init(null, arrayOf(trustAll), java.security.SecureRandom())
-            }
-            return OkHttpClient.Builder()
-                .sslSocketFactory(ssl.socketFactory, trustAll)
-                .hostnameVerifier { _, _ -> true }
-                .build()
+        val trustAll = object : X509TrustManager {
+            override fun checkClientTrusted(c: Array<X509Certificate>?, t: String?) {}
+            override fun checkServerTrusted(c: Array<X509Certificate>?, t: String?) {}
+            override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+        }
+        val ssl = SSLContext.getInstance("TLS").apply {
+            init(null, arrayOf(trustAll), java.security.SecureRandom())
+        }
+        return OkHttpClient.Builder()
+            .sslSocketFactory(ssl.socketFactory, trustAll)
+            .hostnameVerifier { _, _ -> true }
+            // 补齐超时，避免 Rancher 不可达时后台线程被无限期占用
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
         }
     }
 }

@@ -3,13 +3,13 @@
 junit = "4.13.2"
 
 # plugins
-changelog = "2.2.1"
-intelliJPlatform = "2.4.0"
-kotlin = "1.9.25"
-kover = "0.9.1"
-qodana = "2024.2.3"
+changelog = "2.5.0"
+intelliJPlatform = "2.20.1"
+kotlin = "2.4.21"
+kover = "0.9.9"
+qodana = "2026.2.4"
 okhttp = "4.12.0"
-coroutines = "1.7.3"
+coroutines = "1.10.2"
 snakeyaml = "2.4"
 
 [libraries]

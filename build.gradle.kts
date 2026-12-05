@@ -1,6 +1,5 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
-import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
 plugins {
@@ -16,8 +15,22 @@ group = providers.gradleProperty("pluginGroup").get()
 version = providers.gradleProperty("pluginVersion").get()
 
 // Set the JVM language level used to build the project.
+// 2026.x 平台自身以 Java 25 字节码发布（class file major 69），
+// 编译器的运行时必须是 JDK 25 才能读取这些类；
+// 但产物字节码目标保持 17，这样 2023.1+（JBR 17）的 IDE 都能正常加载。
 kotlin {
-    jvmToolchain(11)
+    jvmToolchain(25)
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }
 
 // Configure project's dependencies
@@ -33,10 +46,11 @@ repositories {
 // Dependencies are managed with Gradle version catalog - read more: https://docs.gradle.org/current/userguide/platforms.html#sub:version-catalog
 dependencies {
     testImplementation(libs.junit)
-    // okhttp
+    // okhttp 及其传递依赖需要随插件打包
     implementation(libs.okhttp)
-    implementation(libs.coroutines)
     implementation(libs.snakeyaml)
+    // coroutines 由 IDE 自身提供，只需编译期可见，不应打进插件
+    compileOnly(libs.coroutines)
     // IntelliJ Platform Gradle Plugin Dependencies Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html
     intellijPlatform {
         create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))
@@ -52,6 +66,21 @@ dependencies {
         testFramework(TestFrameworkType.Platform)
 //        plugin("GrepConsole", "13.2.0-IJ2023.3")
     }
+}
+
+/**
+ * kotlinx-coroutines 与 kotlin-stdlib 都由 IDE 自身提供。
+ * 若把它们一起打进插件，会与 IDE 内置版本冲突（NoSuchMethodError / LinkageError 的常见来源），
+ * 因此这里只保留编译期依赖，打包时排除。
+ */
+configurations.named("runtimeClasspath") {
+    exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core")
+    exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core-jvm")
+    // okio 会传递带入旧版 kotlin-stdlib-common，IDE 已内置更高版本，打进去容易引发链接错误
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
 }
 // Configure IntelliJ Platform Gradle Plugin - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-extension.html
 intellijPlatform {
@@ -104,10 +133,10 @@ intellijPlatform {
         channels = providers.gradleProperty("pluginVersion")
             .map { listOf(it.substringAfter('-', "").substringBefore('.').ifEmpty { "default" }) }
     }
-    // 内存限制等原因 不在action验证 暂时本地验证及idea插件平台验证
+    // 校验覆盖最新 LTS 与当前版本；RustRover 在 2026.x 已不再随模板提供，改用 IDEA Ultimate/Community 组合
     pluginVerification {
         ides {
-            ide(IntelliJPlatformType.RustRover, "2023.3")
+            recommended()
         }
     }
 }

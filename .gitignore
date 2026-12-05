@@ -4,3 +4,4 @@
 .qodana
 bin
 build
+.DS_Store

@@ -1,0 +1,3220 @@
+{
+ "kind": "PodList",
+ "apiVersion": "v1",
+ "metadata": {
+  "resourceVersion": "1120172870"
+ },
+ "items": [
+  {
+   "metadata": {
+    "name": "fe-demo-linktools-9c69567c9-97b2c",
+    "generateName": "fe-demo-linktools-9c69567c9-",
+    "namespace": "demo-01431764",
+    "uid": "89494b10-a78c-43aa-9ed5-28152fec3846",
+    "resourceVersion": "1116518117",
+    "creationTimestamp": "2026-12-03T08:42:28Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "cattle.io/timestamp": "REDACTED",
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "fe-demo-linktools-9c69567c9",
+      "uid": "2cf2e01e-e81a-4890-9859-37b966f00486",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-4gf9x",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "fe-demo-linktools",
+      "image": "registry.example.com/sds/fe-demo-linktools:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 80,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-4gf9x",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T08:42:42Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T08:42:33Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T08:42:42Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T08:42:42Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T08:42:33Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-03T08:42:33Z",
+    "containerStatuses": [
+     {
+      "name": "fe-demo-linktools",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-03T08:42:41Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sds/fe-demo-linktools:master",
+      "imageID": "registry.example.com/sds/fe-demo-linktools@sha256:3c40b342032a95380cfd7f8716ff3034e6f061360906ece3db0d2033bc60c6da",
+      "containerID": "containerd://1646232d8f87e47eb6915a6df92b4b3b86e4785a9914af782a6142d94e6d19b5",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-ai-center-6684d9cbfb-82nl9",
+    "generateName": "demo-ai-center-6684d9cbfb-",
+    "namespace": "demo-01431764",
+    "uid": "05dd1c60-ac7a-4350-8f93-a007796566bc",
+    "resourceVersion": "1119963263",
+    "creationTimestamp": "2026-12-05T07:04:47Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-ai-center-6684d9cbfb",
+      "uid": "6d5a48b2-5798-40be-88ad-0eb51a1464eb",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-njb6m",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-ai-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-ai-center:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 9584,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-njb6m",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:04:54Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:04:52Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:11:09Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:11:09Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:04:52Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-05T07:04:52Z",
+    "containerStatuses": [
+     {
+      "name": "demo-ai-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-05T07:11:09Z"
+       }
+      },
+      "lastState": {
+       "terminated": {
+        "exitCode": 137,
+        "reason": "Error",
+        "startedAt": "2026-12-05T07:04:54Z",
+        "finishedAt": "2026-12-05T07:11:03Z",
+        "containerID": "containerd://5d9d49a72abca27d2c51bfb2e418c97a76b085f84dfc503846507fb4156a36cd"
+       }
+      },
+      "ready": true,
+      "restartCount": 1,
+      "image": "registry.example.com/sfsrm/java-sds/demo-ai-center:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-ai-center@sha256:9ebd9115d0a938cf997a78dfd082cfbe4a98ef923de175e42a517a202f880fa8",
+      "containerID": "containerd://0e57b2d1b78d3e8ed439eab619287cf33051f1356cbbd677bd67790b811c872c",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-area-center-7b9d6d9695-xgpvg",
+    "generateName": "demo-area-center-7b9d6d9695-",
+    "namespace": "demo-01431764",
+    "uid": "18eda827-4b14-4130-a485-af3794ee81f2",
+    "resourceVersion": "1118336565",
+    "creationTimestamp": "2026-12-04T10:17:06Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "cattle.io/timestamp": "REDACTED",
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED",
+     "time": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-area-center-7b9d6d9695",
+      "uid": "8c4c4aa3-acb6-48a0-9220-439b3849aa48",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-fs76p",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-area-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-area-center:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 8181,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-fs76p",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T10:17:19Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T10:17:11Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T10:17:19Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T10:17:19Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T10:17:11Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-04T10:17:11Z",
+    "containerStatuses": [
+     {
+      "name": "demo-area-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-04T10:17:19Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-area-center:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-area-center@sha256:d7181fd2a7d0b75b4ab55dbd3c1c27b4a1fc18da37045d937430d4713d00393a",
+      "containerID": "containerd://de6de60f8609ed90c0c087a3141f9db1900f03e75f07fb0a7662e1a0969b5c23",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-common-center-686747c6d7-tgfp2",
+    "generateName": "demo-common-center-686747c6d7-",
+    "namespace": "demo-01431764",
+    "uid": "7c7dddeb-1213-48da-8d4c-f859ba9b3ede",
+    "resourceVersion": "1120102756",
+    "creationTimestamp": "2026-12-05T08:40:21Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-common-center-686747c6d7",
+      "uid": "9fc62e79-07a1-45ed-b59e-7a89af5a80ca",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-w4z6s",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-common-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-common-center:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 9067,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-w4z6s",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T08:40:29Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T08:40:26Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T08:40:29Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T08:40:29Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T08:40:26Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-05T08:40:26Z",
+    "containerStatuses": [
+     {
+      "name": "demo-common-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-05T08:40:29Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-common-center:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-common-center@sha256:304459ecc5ba2a11f9e5cda92d7706881476b7b5aaf456284a67df79f532f579",
+      "containerID": "containerd://cb1bbfe8bc6b06b8ab2aeb8e05ec082038ee7156173682472a8d0dd787a15722",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-common-web-55cd999d7-2cwm2",
+    "generateName": "demo-common-web-55cd999d7-",
+    "namespace": "demo-01431764",
+    "uid": "5b8bedd0-8998-4513-9c8b-93fa5fdbd735",
+    "resourceVersion": "1116079211",
+    "creationTimestamp": "2026-12-03T03:16:44Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-common-web-55cd999d7",
+      "uid": "e6b3f3c1-1d99-44fd-b171-10a5bb6005e0",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-zkljx",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-common-web",
+      "image": "registry.example.com/sfsrm/java-sds/demo-common-web:master",
+      "ports": [
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       },
+       {
+        "name": "http",
+        "containerPort": 8430,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-zkljx",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T03:16:52Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T03:16:49Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T03:16:52Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T03:16:52Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-03T03:16:49Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-03T03:16:49Z",
+    "containerStatuses": [
+     {
+      "name": "demo-common-web",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-03T03:16:51Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-common-web:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-common-web@sha256:a301a33311a9bee9cc056186d306aacab07520e9360e6bb7294ca608a0262256",
+      "containerID": "containerd://3a7a4565683d0a22ae9b90395a6cf1aaedbb069076a8c2555a93b3740be62d00",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-courier-center-5c64db4559-tds9p",
+    "generateName": "demo-courier-center-5c64db4559-",
+    "namespace": "demo-01431764",
+    "uid": "2e368e95-086b-4dd9-88b1-eb427560554c",
+    "resourceVersion": "1119851493",
+    "creationTimestamp": "2026-12-04T15:26:40Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-courier-center-5c64db4559",
+      "uid": "6170401a-1ff5-4c5b-aaa1-35ec9af8830d",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-lgk5v",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-courier-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-courier-center:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 9299,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-lgk5v",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T15:26:49Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T15:26:45Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T15:26:49Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T15:26:49Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T15:26:45Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-04T15:26:45Z",
+    "containerStatuses": [
+     {
+      "name": "demo-courier-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-04T15:26:49Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-courier-center:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-courier-center@sha256:1acc150d38a4ac9a02b4b61a60719b1c798275a7856245dc488a7fd7bfd24809",
+      "containerID": "containerd://3a612b34d47f3c9d77642a7fc82f4b71b8d630b497d3b7e419dbc02d564473dd",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-headmanage-center-7d5bc5dd77-rmxrk",
+    "generateName": "demo-headmanage-center-7d5bc5dd77-",
+    "namespace": "demo-01431764",
+    "uid": "4c897c55-87b6-4bca-81eb-008ea440e35d",
+    "resourceVersion": "1119986799",
+    "creationTimestamp": "2026-12-05T07:19:46Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-headmanage-center-7d5bc5dd77",
+      "uid": "fbd897d5-e81f-41dc-8d56-96c3b9c77c29",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-xxdp4",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-headmanage-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-headmanage-center:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 9911,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-xxdp4",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:21:01Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:19:51Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:21:01Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:21:01Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T07:19:51Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-05T07:19:51Z",
+    "containerStatuses": [
+     {
+      "name": "demo-headmanage-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-05T07:21:00Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-headmanage-center:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-headmanage-center@sha256:0c459eaf316189f04acd749be2f1eb7bf12d0ccd591b41107cc3801ac432bbe6",
+      "containerID": "containerd://0c0546f5c6e756636540b91afdb573979a7baa6b732f45d84a11542200d17daa",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-headmanage-pc-web-54588cfb66-j9l64",
+    "generateName": "demo-headmanage-pc-web-54588cfb66-",
+    "namespace": "demo-01431764",
+    "uid": "82377ed6-558d-40dd-9443-e14d1bdb2fed",
+    "resourceVersion": "1119925033",
+    "creationTimestamp": "2026-12-05T06:49:27Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-headmanage-pc-web-54588cfb66",
+      "uid": "df3ddd04-6f6e-4ba4-8f22-cb0cd1ad32aa",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-dcwjx",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-headmanage-pc-web",
+      "image": "registry.example.com/sfsrm/java-sds/demo-headmanage-pc-web:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 8991,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-dcwjx",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T06:49:35Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T06:49:32Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T06:49:35Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T06:49:35Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-05T06:49:32Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-05T06:49:32Z",
+    "containerStatuses": [
+     {
+      "name": "demo-headmanage-pc-web",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-05T06:49:34Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-headmanage-pc-web:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-headmanage-pc-web@sha256:0e0ca7473a32b27d05c70a1b5118442c11c38f1431dbc83e0ad3c45fce94cb36",
+      "containerID": "containerd://c4835b0f26186171c0095ac5cda0cdd1ba998b7270552d152e92e1d187c5182a",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-schedule-center-66586f74b9-654x7",
+    "generateName": "demo-schedule-center-66586f74b9-",
+    "namespace": "demo-01431764",
+    "uid": "6fd4deac-2ed2-4234-800f-a0c9a4077a5c",
+    "resourceVersion": "1114647285",
+    "creationTimestamp": "2026-12-02T06:08:27Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-schedule-center-66586f74b9",
+      "uid": "e057ddd4-04d6-4133-9ed8-744c33066c05",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-58pq6",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-schedule-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-schedule-center:master",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 9372,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-58pq6",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T06:08:33Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T06:08:32Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T06:08:33Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T06:08:33Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T06:08:32Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-02T06:08:32Z",
+    "containerStatuses": [
+     {
+      "name": "demo-schedule-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-02T06:08:33Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-schedule-center:master",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-schedule-center@sha256:0aeb84d86c5d9ec81280d3d08ddec3209029069e7d9843227fe979dffd0f3309",
+      "containerID": "containerd://e3fffee67dad23412deacafe17a480de2b13df455160564858928a59ccdb1bc7",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-schedule-dispatch-center-6b4f94589f-t9xdq",
+    "generateName": "demo-schedule-dispatch-center-6b4f94589f-",
+    "namespace": "demo-01431764",
+    "uid": "44050722-df6b-4402-859d-e4499b0fdb8a",
+    "resourceVersion": "1120090055",
+    "creationTimestamp": "2026-12-04T08:51:25Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "cattle.io/timestamp": "REDACTED",
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-schedule-dispatch-center-6b4f94589f",
+      "uid": "218e9715-d014-4f35-8c9d-da10cdb6462e",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-bz24v",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-schedule-dispatch-center",
+      "image": "registry.example.com/sfsrm/java-sds/demo-schedule-dispatch-center:feature-dispatch-plan-release",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 8636,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-bz24v",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T08:51:34Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T08:51:30Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T08:51:34Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T08:51:34Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-04T08:51:30Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-04T08:51:30Z",
+    "containerStatuses": [
+     {
+      "name": "demo-schedule-dispatch-center",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-04T08:51:33Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-schedule-dispatch-center:feature-dispatch-plan-release",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-schedule-dispatch-center@sha256:7fa01b1e2cfe081a7a2029edd2cbd0a36e665fe0c1f289fce69872c9034f6c5a",
+      "containerID": "containerd://33a61f622084cbfd659d119481fb66008bbd434f43d39f76fe3830ab55e122ab",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  },
+  {
+   "metadata": {
+    "name": "demo-schedule-pc-web-77b56cc9fc-hbv5g",
+    "generateName": "demo-schedule-pc-web-77b56cc9fc-",
+    "namespace": "demo-01431764",
+    "uid": "f80c312f-8c2c-4641-a2e5-e0456a35ec60",
+    "resourceVersion": "1115066357",
+    "creationTimestamp": "2026-12-02T12:13:27Z",
+    "labels": {
+     "app": "REDACTED",
+     "pod-template-hash": "REDACTED"
+    },
+    "annotations": {
+     "cattle.io/timestamp": "REDACTED",
+     "localdns.cce.io/servers": "REDACTED",
+     "node-local-dns-webhook.k8s.io/status": "REDACTED"
+    },
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "demo-schedule-pc-web-77b56cc9fc",
+      "uid": "541eb930-0dec-44cf-926a-ca5ffad52f60",
+      "controller": true,
+      "blockOwnerDeletion": true
+     }
+    ]
+   },
+   "spec": {
+    "volumes": [
+     {
+      "name": "log",
+      "hostPath": {
+       "path": "/home/work/logs/",
+       "type": "DirectoryOrCreate"
+      }
+     },
+     {
+      "name": "kube-api-access-7l9mn",
+      "projected": {
+       "sources": [
+        {
+         "serviceAccountToken": {
+          "expirationSeconds": 3607,
+          "path": "token"
+         }
+        },
+        {
+         "configMap": {
+          "name": "kube-root-ca.crt",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "ca.crt"
+           }
+          ]
+         }
+        },
+        {
+         "downwardAPI": {
+          "items": [
+           {
+            "path": "namespace",
+            "fieldRef": {
+             "apiVersion": "v1",
+             "fieldPath": "metadata.namespace"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "defaultMode": 420
+      }
+     }
+    ],
+    "containers": [
+     {
+      "name": "demo-schedule-pc-web",
+      "image": "registry.example.com/sfsrm/java-sds/demo-schedule-pc-web:feature-dispatch-plan-release",
+      "ports": [
+       {
+        "name": "http",
+        "containerPort": 9870,
+        "protocol": "TCP"
+       },
+       {
+        "name": "debug",
+        "containerPort": 5005,
+        "protocol": "TCP"
+       },
+       {
+        "name": "jacoco",
+        "containerPort": 15009,
+        "protocol": "TCP"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "env-list"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "JAVA_JVM_OPTS",
+        "value": "REDACTED"
+       },
+       {
+        "name": "APP_NAME",
+        "value": "REDACTED"
+       },
+       {
+        "name": "POD_NAME",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.name"
+         }
+        }
+       },
+       {
+        "name": "NAME_SPACE",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "metadata.namespace"
+         }
+        }
+       },
+       {
+        "name": "POD_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.podIP"
+         }
+        }
+       },
+       {
+        "name": "SFTC_NODE_IP",
+        "valueFrom": {
+         "fieldRef": {
+          "apiVersion": "v1",
+          "fieldPath": "status.hostIP"
+         }
+        }
+       }
+      ],
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "log",
+        "mountPath": "/app/logs",
+        "subPathExpr": "$(NAME_SPACE)/$(APP_NAME)/$(POD_NAME)_$(POD_IP)"
+       },
+       {
+        "name": "kube-api-access-7l9mn",
+        "readOnly": true,
+        "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount"
+       }
+      ],
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "imagePullPolicy": "Always",
+      "stdin": true,
+      "tty": true
+     }
+    ],
+    "restartPolicy": "Always",
+    "terminationGracePeriodSeconds": 30,
+    "dnsPolicy": "None",
+    "serviceAccountName": "default",
+    "serviceAccount": "default",
+    "nodeName": "10.0.0.1",
+    "securityContext": {},
+    "schedulerName": "default-scheduler",
+    "tolerations": [
+     {
+      "key": "node.kubernetes.io/not-ready",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     },
+     {
+      "key": "node.kubernetes.io/unreachable",
+      "operator": "Exists",
+      "effect": "NoExecute",
+      "tolerationSeconds": 300
+     }
+    ],
+    "priority": 0,
+    "dnsConfig": {
+     "nameservers": [
+      "169.254.1.1",
+      "10.0.0.1"
+     ],
+     "searches": [
+      "demo-01431764.svc.cluster.local",
+      "svc.cluster.local",
+      "cluster.local"
+     ],
+     "options": [
+      {
+       "name": "single-request-reopen",
+       "value": "REDACTED"
+      },
+      {
+       "name": "timeout",
+       "value": "REDACTED"
+      },
+      {
+       "name": "ndots",
+       "value": "REDACTED"
+      }
+     ]
+    },
+    "enableServiceLinks": true,
+    "preemptionPolicy": "PreemptLowerPriority"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T12:13:37Z"
+     },
+     {
+      "type": "Initialized",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T12:13:32Z"
+     },
+     {
+      "type": "Ready",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T12:13:37Z"
+     },
+     {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T12:13:37Z"
+     },
+     {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-02T12:13:32Z"
+     }
+    ],
+    "hostIP": "10.0.0.1",
+    "hostIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "podIP": "10.0.0.1",
+    "podIPs": [
+     {
+      "ip": "10.0.0.1"
+     }
+    ],
+    "startTime": "2026-12-02T12:13:32Z",
+    "containerStatuses": [
+     {
+      "name": "demo-schedule-pc-web",
+      "state": {
+       "running": {
+        "startedAt": "2026-12-02T12:13:36Z"
+       }
+      },
+      "lastState": {},
+      "ready": true,
+      "restartCount": 0,
+      "image": "registry.example.com/sfsrm/java-sds/demo-schedule-pc-web:feature-dispatch-plan-release",
+      "imageID": "registry.example.com/sfsrm/java-sds/demo-schedule-pc-web@sha256:a845e1070f4c47384776c11dc01168f379d8efb186ccbe9b05c7d5f95ab17c7e",
+      "containerID": "containerd://47da403b518ac506c2ca3398828215dbbfe161978c511082309079ac4d902c36",
+      "started": true
+     }
+    ],
+    "qosClass": "Burstable"
+   }
+  }
+ ]
+}

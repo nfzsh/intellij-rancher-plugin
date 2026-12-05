@@ -40,6 +40,10 @@ import javax.swing.tree.TreeSelectionModel
 
 class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Disposable {
 
+    // updateActionsImmediately() 在新版 IDE 被标记为废弃，替代的 updateActionsAsync()
+    // 从 2024.1 才提供；本插件支持到 2023.1，因此保留旧 API。
+    @Suppress("DEPRECATION")
+
     private var basicInfo: Triple<String, String, String>? = null
     private var deploymentName = ""
     private var podName = ""
@@ -135,14 +139,13 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
         // 1. 设置状态为加载中
         statusLabel.text = MyBundle.message("loading_status")
 
-        if (!rancherInfoService.checkReady()) {
-            statusLabel.text = MyBundle.message("error")
-            Messages.showErrorDialog(project, MyBundle.message("check_settings"), MyBundle.message("error_title"))
-            return
-        }
-
         val worker = object : SwingWorker<JPanel, Void>() {
             override fun doInBackground(): JPanel {
+                // 连通性检查必须放在后台线程：
+                // 原实现在 EDT 上直接发起同步网络请求，Rancher 不可达时会把整个 IDE 卡住。
+                if (!rancherInfoService.checkReady()) {
+                    throw IllegalStateException(MyBundle.message("check_settings"))
+                }
                 val panel = JPanel(BorderLayout())
                 val tree = createTree()
                 panel.add(JBScrollPane(tree).apply {
@@ -192,25 +195,23 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
     private fun createTree(): Tree {
         val basicInfos = rancherInfoService.basicInfo
         val rootNode = DefaultMutableTreeNode(MyBundle.message("projects"))
+
         runBlocking {
+            // 按命名空间并发拉取：deployment/pod 都是命名空间级资源，
+            // 这样既避免跨命名空间数据错位，也避免重复请求
             val namespaceNodes = basicInfos.map { info ->
                 async(Dispatchers.IO) {
-                    val (cluster, projectId, namespace) = info
+                    val (cluster, _, namespace) = info
+                    val deployments = rancherInfoService.getDeployments(cluster, namespace)
+                    val podsByDeployment = rancherInfoService.getPodsByDeployment(cluster, namespace)
                     val namespaceNode = DefaultMutableTreeNode(namespace)
-
-                    val deployments = rancherInfoService.getDeployments(projectId)
-                    val deploymentNodes = deployments.map { deployment ->
-                        async(Dispatchers.IO) {
-                            val deploymentNode = DefaultMutableTreeNode(deployment)
-                            val podNames = rancherInfoService.getPodNames(info, deployment)
-                            podNames.forEach { pod ->
-                                deploymentNode.add(DefaultMutableTreeNode(pod))
-                            }
-                            deploymentNode
+                    deployments.forEach { deployment ->
+                        val deploymentNode = DefaultMutableTreeNode(deployment)
+                        podsByDeployment[deployment]?.forEach { pod ->
+                            deploymentNode.add(DefaultMutableTreeNode(pod))
                         }
-                    }.awaitAll()
-
-                    deploymentNodes.forEach { namespaceNode.add(it) }
+                        namespaceNode.add(deploymentNode)
+                    }
                     namespaceNode
                 }
             }.awaitAll()
@@ -305,7 +306,7 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
             // 创建控制台视图并显示日志
             val consoleView = TextConsoleBuilderFactory.getInstance().createBuilder(project).console
             val logContent =
-                ContentFactory.SERVICE.getInstance().createContent(consoleView.component, "console_$podName", false)
+                ContentFactory.getInstance().createContent(consoleView.component, "console_$podName", false)
                     .apply {
                         isCloseable = true
                     }
@@ -336,7 +337,7 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
             val parentDisposable = Disposer.newDisposable("ShellDisposable_$podName")
             val terminalWidget = JBTerminalWidget(project, terminalSettingsProvider, parentDisposable)
             val shellContent =
-                ContentFactory.SERVICE.getInstance().createContent(terminalWidget.component, "shell_$podName", false)
+                ContentFactory.getInstance().createContent(terminalWidget.component, "shell_$podName", false)
                     .apply {
                         isCloseable = true
                     }

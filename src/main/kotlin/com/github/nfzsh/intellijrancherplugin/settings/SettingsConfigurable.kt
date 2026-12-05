@@ -28,6 +28,9 @@ class SettingsConfigurable(private val project: Project) : Configurable {
 
     private var mainPanel: JPanel? = null
 
+    /** 是否允许 IDE 内的 AI 客户端（MCP）触发重新部署等写操作 */
+    private val allowMcpWritesCheckBox = JCheckBox()
+
     override fun getDisplayName(): String {
         return MyBundle.message("rancher_setting")
     }
@@ -71,10 +74,36 @@ class SettingsConfigurable(private val project: Project) : Configurable {
             validateConfiguration()
         }
 
+        // AI / MCP 面板：控制是否允许 IDE 内的 AI 客户端触发写操作
+        val mcpPanel = JPanel()
+        mcpPanel.layout = GridBagLayout()
+        mcpPanel.border = BorderFactory.createTitledBorder(
+            BorderFactory.createEtchedBorder(),
+            MyBundle.message("mcp_settings"),
+            TitledBorder.LEFT,
+            TitledBorder.TOP
+        )
+        val mcpHint = JLabel(MyBundle.message("mcp_write_hint"))
+        val gbcHint = GridBagConstraints().apply {
+            gridx = 0; gridy = 0; gridwidth = 2
+            anchor = GridBagConstraints.WEST
+            insets = JBUI.insets(5)
+        }
+        mcpPanel.add(mcpHint, gbcHint)
+        val gbcCheck = GridBagConstraints().apply {
+            gridx = 0; gridy = 1; gridwidth = 2
+            anchor = GridBagConstraints.WEST
+            insets = JBUI.insets(5)
+        }
+        mcpPanel.add(allowMcpWritesCheckBox, gbcCheck)
+        allowMcpWritesCheckBox.text = MyBundle.message("allow_mcp_writes")
+
         // 将子面板和按钮加入主面板
         mainPanel.add(globalMainPanel)
         mainPanel.add(Box.createVerticalStrut(10)) // 增加间距
         mainPanel.add(projectMainPanel)
+        mainPanel.add(Box.createVerticalStrut(10)) // 增加间距
+        mainPanel.add(mcpPanel)
         mainPanel.add(Box.createVerticalStrut(10)) // 增加间距
         mainPanel.add(validateButton)
 
@@ -131,19 +160,16 @@ class SettingsConfigurable(private val project: Project) : Configurable {
         return projectRancherHost.text != ProjectSettings.getInstance(project).rancherHost ||
                 projectRancherApiKey.text != ProjectSettings.getInstance(project).rancherApiKey ||
                 globalRancherHost.text != GlobalSettings.instance.rancherHost ||
-                globalRancherApiKey.text != GlobalSettings.instance.rancherApiKey
+                globalRancherApiKey.text != GlobalSettings.instance.rancherApiKey ||
+                allowMcpWritesCheckBox.isSelected != GlobalSettings.instance.allowMcpWrites
     }
 
     override fun apply() {
-//        val success = validateConfiguration()
-//        if(!success) {
-//            Messages.showErrorDialog("This is an error message", "Rancher Setting")
-//            return
-//        }
         // 保存用户输入的配置
         val globalSettings = GlobalSettings.instance
         globalSettings.rancherHost = globalRancherHost.text
         globalSettings.rancherApiKey = globalRancherApiKey.text
+        globalSettings.allowMcpWrites = allowMcpWritesCheckBox.isSelected
         val projectSettings = ProjectSettings.getInstance(project)
         projectSettings.rancherHost = projectRancherHost.text
         projectSettings.rancherApiKey = projectRancherApiKey.text
@@ -155,6 +181,7 @@ class SettingsConfigurable(private val project: Project) : Configurable {
         val globalSettings = GlobalSettings.instance
         globalRancherHost.text = globalSettings.rancherHost
         globalRancherApiKey.text = globalSettings.rancherApiKey
+        allowMcpWritesCheckBox.isSelected = globalSettings.allowMcpWrites
 
         val projectSettings = ProjectSettings.getInstance(project)
         projectRancherHost.text = projectSettings.rancherHost
