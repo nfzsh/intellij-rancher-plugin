@@ -28,6 +28,14 @@ class RancherActionManager(private val project: Project) {
     companion object {
         fun getInstance(project: Project): RancherActionManager = project.service()
     }
+
+    /**
+     * 根据命名空间名找到所属 projectId（形如 `c-xxx:p-yyy`）。
+     *
+     * 文件传输动作需要从中解析集群 ID，与树节点的 selectionPath 配合使用。
+     */
+    fun findProjectId(namespace: String): String? =
+        rancherInfoService.basicInfo.firstOrNull { it.third == namespace }?.second
     
     /**
      * 获取基本信息

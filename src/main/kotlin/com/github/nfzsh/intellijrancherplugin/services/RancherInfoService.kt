@@ -300,6 +300,85 @@ class RancherInfoService(private val project: Project) : Disposable {
     }
 
     /**
+     * 打包下载：把 Pod 内的文件或整个目录压成 tar.gz 传输。
+     *
+     * 与 [downloadFileFromPod] 的区别：
+     * - 支持目录（递归打包）
+     * - 压缩后传输，日志这类文本文件体积能压到 1/10 以下
+     * - 保留相对路径结构，解压后目录层级不丢
+     *
+     * @param remotePath 文件或目录的绝对路径
+     * @return gzip 压缩后的 tar 字节流；失败返回 null
+     */
+    fun downloadAsArchive(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        remotePath: String,
+        container: String? = null
+    ): ByteArray? {
+        val normalized = PodFileListing.normalize(remotePath)
+        val parent = PodFileListing.parent(normalized)
+        val name = normalized.substringAfterLast('/')
+        if (name.isEmpty()) return null
+
+        // 优先压缩（体积小很多），容器没有 gzip 时退回不压缩 tar
+        val zipped = execAndCollect(
+            cluster, namespace, podName, container,
+            listOf("tar", "czf", "-", "-C", parent, name)
+        )
+        if (zipped != null && zipped.isNotEmpty()) return zipped
+
+        // 无 gzip 的镜像：退回普通 tar
+        return execAndCollect(
+            cluster, namespace, podName, container,
+            listOf("tar", "cf", "-", "-C", parent, name)
+        )
+    }
+
+    /**
+     * 列出 Pod 内某个目录的内容，供下载对话框做目录导航。
+     *
+     * 用 `find -printf` 而不是 `ls -l`：结构化输出不受文件名空格、
+     * 日期列宽、符号链接显示格式的影响。
+     *
+     * @return 目录项列表；目录不存在或无权限时返回空列表
+     */
+    fun listPodDirectory(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        path: String,
+        container: String? = null
+    ): List<PodFileEntry> {
+        val normalized = PodFileListing.normalize(path)
+        val output = execAndCollect(
+            cluster, namespace, podName, container,
+            PodFileListing.buildListCommand(normalized)
+        ) ?: return emptyList()
+        return PodFileListing.parse(String(output, Charsets.UTF_8))
+    }
+
+    /**
+     * 探测 Pod 内适合作为起始目录的路径。
+     *
+     * Rancher 容器的工作目录通常是应用目录（如 `/app`），
+     * 直接打开它比让用户从 `/` 一层层点更顺手。
+     */
+    fun guessPodStartDirectory(
+        cluster: String,
+        namespace: String,
+        podName: String,
+        container: String? = null
+    ): String {
+        val out = execAndCollect(
+            cluster, namespace, podName, container,
+            listOf("sh", "-c", "pwd 2>/dev/null || echo /")
+        )?.let { String(it, Charsets.UTF_8).trim() }.orEmpty()
+        return if (out.startsWith("/") && out.length > 1) PodFileListing.normalize(out) else "/"
+    }
+
+    /**
      * 从 Pod 下载文件。
      *
      * 优先用 `cat` 直接读取（绝大多数镜像都有），失败再退回 `tar` 方式
@@ -384,10 +463,18 @@ class RancherInfoService(private val project: Project) : Disposable {
         val stdout = java.io.ByteArrayOutputStream()
         val stderr = java.io.ByteArrayOutputStream()
         val latch = java.util.concurrent.CountDownLatch(1)
+        val opened = java.util.concurrent.CountDownLatch(1)
         // 用原子标记代替 @Volatile 局部变量：回调在 OkHttp 线程，读取在调用方线程
         val remoteFailed = java.util.concurrent.atomic.AtomicBoolean(false)
+        // 记录服务端协商到的子协议，决定如何关闭 stdin
+        val negotiatedProto = java.util.concurrent.atomic.AtomicReference<String?>(null)
 
         val ws = okHttpClient.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                negotiatedProto.set(response.header("Sec-WebSocket-Protocol"))
+                opened.countDown()
+            }
+
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
                 handleFrame(bytes.toByteArray())
             }
@@ -434,25 +521,53 @@ class RancherInfoService(private val project: Project) : Disposable {
             }
         })
 
+        // 等连接真正建立后再发 stdin，避免数据在排队期间丢失
+        opened.await(10, java.util.concurrent.TimeUnit.SECONDS)
+
         // stdin 写入通道 0（原始字节，非 base64）
         stdin?.let { data ->
-            val frame = ByteArray(data.size + 1)
-            frame[0] = 0
-            System.arraycopy(data, 0, frame, 1, data.size)
-            ws.send(ByteString.of(*frame))
+            // 大文件分块发送，单帧过大会被服务端拒绝
+            val chunkSize = 32 * 1024
+            var offset = 0
+            while (offset < data.size) {
+                val end = minOf(offset + chunkSize, data.size)
+                val chunk = data.copyOfRange(offset, end)
+                val frame = ByteArray(chunk.size + 1)
+                frame[0] = 0
+                System.arraycopy(chunk, 0, frame, 1, chunk.size)
+                ws.send(ByteString.of(*frame))
+                offset = end
+            }
         }
 
-        val completed = latch.await(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
-        runCatching { ws.close(1000, null) }
-        if (!completed) {
-            thisLogger().warn("Pod exec timed out after ${timeoutSeconds}s")
-            return null
+        // 关键：v4 协议下 tar 读取 stdin 直到 EOF 才结束。
+        // v4 没有独立的半关闭帧，必须等待数据发完后关闭整个 WebSocket；
+        // v5 则用 channel 255 显式关闭 stdin。
+        val proto = negotiatedProto.get().orEmpty()
+        val isV5 = proto.contains("v5")
+        if (isV5) {
+            // 关闭 stdin 通道（255 + 通道号 0），让远端读到 EOF，但仍可回传输出
+            ws.send(ByteString.of(255.toByte(), 0.toByte()))
+            val completed = latch.await(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
+            runCatching { ws.close(1000, null) }
+            if (!completed) {
+                thisLogger().warn("Pod exec timed out after ${timeoutSeconds}s")
+                return null
+            }
+        } else {
+            // v4：关闭 socket 触发 EOF，随后等待残留输出
+            runCatching { ws.close(1000, null) }
+            latch.await(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
         }
         if (remoteFailed.get()) {
             // 命令非零退出（通道 3 有状态帧）时仍可能带回部分输出，交由调用方判断
-            thisLogger().debug("Pod exec reported non-zero exit; stderr=${String(stderr.toByteArray())}")
+            thisLogger().warn(
+                "Pod exec reported non-zero exit. proto=$proto stdout=${stdout.size()}B " +
+                    "stderr=${String(stderr.toByteArray()).take(300)}"
+            )
             return null
         }
+        thisLogger().debug("Pod exec ok. proto=$proto stdout=${stdout.size()}B stdin=${stdin?.size ?: 0}B")
         return stdout.toByteArray()
     }
 

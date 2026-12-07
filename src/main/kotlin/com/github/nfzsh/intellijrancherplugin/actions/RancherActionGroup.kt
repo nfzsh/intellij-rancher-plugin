@@ -23,7 +23,13 @@ class TreeNodeActionGroup : ActionGroup(), DumbAware {
             }
 
             4 -> { // Pod节点
-                arrayOf(RemoteLogActionPopup(), RemoteShellActionPopup())
+                arrayOf(
+                    RemoteLogActionPopup(),
+                    RemoteShellActionPopup(),
+                    Separator.getInstance(),
+                    DownloadFileActionPopup(),
+                    UploadFileActionPopup()
+                )
             }
 
             else -> emptyArray()
@@ -159,3 +165,59 @@ data class ActionData(
     val deploymentName: String,
     val podName: String?
 )
+
+/**
+ * 从 Pod 下载文件。
+ *
+ * 文件传输是排查线上问题的常用能力（比如把容器内的日志、dump 拉下来分析），
+ * 这里放在右键菜单，不依赖 MCP 是否可用。
+ */
+class DownloadFileActionPopup :
+    AnAction(MyBundle.message("download_pod_file"), MyBundle.message("download_pod_file_desc"), AllIcons.Actions.Download),
+    DumbAware {
+    override fun actionPerformed(e: AnActionEvent) {
+        val tree = e.getData(PlatformDataKeys.CONTEXT_COMPONENT) as? Tree ?: return
+        val path = tree.selectionPath ?: return
+        val podName = path.lastPathComponent.toString()
+        val namespace = path.parentPath.parentPath.lastPathComponent.toString()
+        val projectId = e.project?.let { RancherActionManager.getInstance(it).findProjectId(namespace) }
+            ?: return
+        val cluster = projectId.substringBefore(':')
+        // 起始目录由对话框在后台探测，避免在 EDT 上发起网络请求
+        e.project?.let { p -> PodFileTransfer(p).download(cluster, namespace, podName, null) }
+    }
+
+    override fun update(e: AnActionEvent) {
+        val tree = e.getData(PlatformDataKeys.CONTEXT_COMPONENT) as? Tree
+        val path = tree?.selectionPath
+        e.presentation.isEnabledAndVisible = tree != null && path != null && path.pathCount == 4
+    }
+
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+}
+
+/**
+ * 上传本地文件到 Pod。
+ */
+class UploadFileActionPopup :
+    AnAction(MyBundle.message("upload_pod_file"), MyBundle.message("upload_pod_file_desc"), AllIcons.Actions.Upload),
+    DumbAware {
+    override fun actionPerformed(e: AnActionEvent) {
+        val tree = e.getData(PlatformDataKeys.CONTEXT_COMPONENT) as? Tree ?: return
+        val path = tree.selectionPath ?: return
+        val podName = path.lastPathComponent.toString()
+        val namespace = path.parentPath.parentPath.lastPathComponent.toString()
+        val projectId = e.project?.let { RancherActionManager.getInstance(it).findProjectId(namespace) }
+            ?: return
+        val cluster = projectId.substringBefore(':')
+        e.project?.let { p -> PodFileTransfer(p).upload(cluster, namespace, podName, null) }
+    }
+
+    override fun update(e: AnActionEvent) {
+        val tree = e.getData(PlatformDataKeys.CONTEXT_COMPONENT) as? Tree
+        val path = tree?.selectionPath
+        e.presentation.isEnabledAndVisible = tree != null && path != null && path.pathCount == 4
+    }
+
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+}
