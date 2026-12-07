@@ -49,8 +49,6 @@ dependencies {
     // okhttp 及其传递依赖需要随插件打包
     implementation(libs.okhttp)
     implementation(libs.snakeyaml)
-    // coroutines 由 IDE 自身提供，只需编译期可见，不应打进插件
-    compileOnly(libs.coroutines)
     // IntelliJ Platform Gradle Plugin Dependencies Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html
     intellijPlatform {
         create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))

@@ -29,10 +29,6 @@ import com.intellij.ui.content.ContentManagerEvent
 import com.intellij.ui.content.ContentManagerListener
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBEmptyBorder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
 import java.awt.BorderLayout
 import javax.swing.*
 import com.intellij.ui.components.JBPanel
@@ -201,28 +197,33 @@ class ToolWindowPanel(private val project: Project) : JBPanel<JBPanel<*>>(Border
         val basicInfos = rancherInfoService.basicInfo
         val rootNode = DefaultMutableTreeNode(MyBundle.message("projects"))
 
-        runBlocking {
-            // 按命名空间并发拉取：deployment/pod 都是命名空间级资源，
-            // 这样既避免跨命名空间数据错位，也避免重复请求
-            val namespaceNodes = basicInfos.map { info ->
-                async(Dispatchers.IO) {
-                    val (cluster, _, namespace) = info
-                    val deployments = rancherInfoService.getDeployments(cluster, namespace)
-                    val podsByDeployment = rancherInfoService.getPodsByDeployment(cluster, namespace)
-                    val namespaceNode = DefaultMutableTreeNode(namespace)
-                    deployments.forEach { deployment ->
-                        val deploymentNode = DefaultMutableTreeNode(deployment)
-                        podsByDeployment[deployment]?.forEach { pod ->
-                            deploymentNode.add(DefaultMutableTreeNode(pod))
-                        }
-                        namespaceNode.add(deploymentNode)
+        // 按命名空间并发拉取：deployment/pod 都是命名空间级资源，
+        // 既避免跨命名空间数据错位，也避免重复请求。
+        //
+        // 这里刻意用平台的 AppExecutorUtil 而非 kotlinx.coroutines：
+        // 协程相关字节码会引用 IDE 内置版本未必提供的内部类（如 SpillingKt），
+        // 导致在 2023.3~2024.3 上 NoSuchClassError。平台自带的线程池没有这个问题。
+        val futures = basicInfos.map { info ->
+            com.intellij.util.concurrency.AppExecutorUtil.getAppExecutorService().submit<DefaultMutableTreeNode> {
+                val (cluster, _, namespace) = info
+                val deployments = rancherInfoService.getDeployments(cluster, namespace)
+                val podsByDeployment = rancherInfoService.getPodsByDeployment(cluster, namespace)
+                val namespaceNode = DefaultMutableTreeNode(namespace)
+                deployments.forEach { deployment ->
+                    val deploymentNode = DefaultMutableTreeNode(deployment)
+                    podsByDeployment[deployment]?.forEach { pod ->
+                        deploymentNode.add(DefaultMutableTreeNode(pod))
                     }
-                    namespaceNode
+                    namespaceNode.add(deploymentNode)
                 }
-            }.awaitAll()
-
-            namespaceNodes.forEach { rootNode.add(it) }
+                namespaceNode
+            }
         }
+        futures.forEach { future ->
+            // 单个命名空间失败不应拖垮整棵树
+            runCatching { future.get() }.getOrNull()?.let { rootNode.add(it) }
+        }
+
         return Tree(rootNode).apply {
             selectionModel.selectionMode = TreeSelectionModel.SINGLE_TREE_SELECTION
 

@@ -11,6 +11,21 @@
 
 
 
+## [1.2.2] - 2025-12-07
+
+### Fixed
+- **移除 kotlinx.coroutines 依赖**，修复在 2023.3 – 2024.3 上的 `NoSuchClassError`。
+  项目树曾用 `runBlocking + async` 并发拉取命名空间，编译器生成的字节码引用了
+  `SpillingKt` —— 这是 coroutines 1.10.x 才有的内部类，IDE 内置版本没有。
+  现改用平台的 `AppExecutorUtil`，不引入任何协程依赖。
+
+### Changed
+- 构建配置移除 `compileOnly(libs.coroutines)`，产物中不再有任何协程引用。
+
+### Verified
+- 1.2.1 兼容性验证仅剩 1 个问题（`SpillingKt`），其余版本全部为「Compatible / 无问题」
+- 本版已消除该问题，理论上 2023.3 – 2026.3 全绿
+
 ## [1.2.1] - 2025-12-07
 
 ### Fixed
