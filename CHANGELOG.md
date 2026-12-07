@@ -11,6 +11,21 @@
 
 
 
+## [1.2.3] - 2025-12-07
+
+### Changed
+- **迁移到 `EditorNotificationProvider`**，替换已废弃的 `EditorNotifications.Provider`。
+  新接口在 2023.3 起即可用，返回 `Function<FileEditor, JComponent>`，
+  返回 null 表示不显示通知栏。旧接口在 233–263 整个区间都被标记为 deprecated。
+- 移除随之失效的 `DeploymentEditorKeys.KEY` 常量。
+
+### Notes
+- 剩余 warning 绝大多数是 Kotlin 为接口默认方法自动生成的桥接方法
+  （`getAnchor` / `getIcon` / `manage` 等），源码中并未实现它们，
+  除非改写为 Java 类否则无法消除，不影响运行。
+- `ActionToolbar.updateActionsImmediately()` 保留：替代品 `updateActionsAsync()`
+  自 2024.1 才提供，改用会导致 2023.3 崩溃。
+
 ## [1.2.2] - 2025-12-07
 
 ### Fixed
