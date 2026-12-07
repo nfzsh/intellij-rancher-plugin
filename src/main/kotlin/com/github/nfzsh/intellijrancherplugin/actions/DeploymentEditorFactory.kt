@@ -9,7 +9,6 @@ import com.github.nfzsh.intellijrancherplugin.actions.DeploymentEditorKeys.IS_RE
 import com.github.nfzsh.intellijrancherplugin.actions.DeploymentEditorKeys.ORIGINAL_CONTENT_KEY
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -37,7 +36,7 @@ import java.io.OutputStream
  */
 class DeploymentEditorFactory(private val project: Project) {
 
-    private val rancherInfoService = project.service<RancherInfoService>()
+    private val rancherInfoService = project.getService(RancherInfoService::class.java)
 
     fun updateDevelopmentYaml(virtualFile: VirtualFile) {
         val deploymentName = virtualFile.getUserData(DEPLOYMENT_NAME_KEY) ?: return

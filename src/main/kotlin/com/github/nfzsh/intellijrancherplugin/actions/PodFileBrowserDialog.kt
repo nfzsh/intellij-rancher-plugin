@@ -6,7 +6,6 @@ import com.github.nfzsh.intellijrancherplugin.services.PodFileListing
 import com.github.nfzsh.intellijrancherplugin.services.RancherInfoService
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.components.service
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
@@ -48,7 +47,7 @@ class PodFileBrowserDialog(
 
     enum class Mode { DOWNLOAD, UPLOAD }
 
-    private val service: RancherInfoService = project.service()
+    private val service: RancherInfoService = project.getService(RancherInfoService::class.java)
 
     private val pathField = JBTextField()
     private val listModel = DefaultListModel<EntryItem>()

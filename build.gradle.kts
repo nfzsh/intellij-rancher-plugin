@@ -54,17 +54,53 @@ dependencies {
     // IntelliJ Platform Gradle Plugin Dependencies Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html
     intellijPlatform {
         create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))
-
-        // Plugin Dependencies. Uses `platformBundledPlugins` property from the gradle.properties file for bundled IntelliJ Platform plugins.
-        bundledPlugins(providers.gradleProperty("platformBundledPlugins").map { it.split(',') })
-
-        // Plugin Dependencies. Uses `platformPlugins` property from the gradle.properties file for plugin from JetBrains Marketplace.
-        plugins(providers.gradleProperty("platformPlugins").map { it.split(',') })
-
         pluginVerifier()
         zipSigner()
         testFramework(TestFrameworkType.Platform)
-//        plugin("GrepConsole", "13.2.0-IJ2023.3")
+    }
+}
+
+/**
+ * MCP 功能的编译期开关。
+ *
+ * ## 为什么需要它
+ *
+ * MCP Server 的 API 在 2026.2 → 2026.3 之间被整体重写：
+ * 262 中不存在 McpToolCategory / McpToolsProvider，McpToolDescriptor 的构造参数也不同。
+ * 若把 MCP 代码与主代码一起编译，产物会绑定 263 的签名，
+ * 在 262 及更早版本加载时抛 NoSuchMethodError。
+ *
+ * ## 处理方式
+ *
+ * 1. MCP 源码放在 `src/mcp/kotlin`，不进主源集；
+ * 2. 仅当 `enableMcp=true` 且目标平台为 2026.3+ 时，才把它加入编译与打包；
+ * 3. 运行期由 `optional` 依赖 + `rancher-mcp.xml` 决定是否注册扩展点，
+ *    老版本 IDE 缺少 mcpServer 时自动跳过，主功能不受影响。
+ */
+val enableMcp = providers.gradleProperty("enableMcp")
+    .map(String::toBoolean)
+    .orElse(false)   // 默认关闭，保证在低版本平台上也能构建
+
+val platformVersionStr = providers.gradleProperty("platformVersion")
+val platformSupportsMcp = platformVersionStr.map { v ->
+    val parts = v.split('.')
+    val major = parts.getOrNull(0)?.toIntOrNull() ?: 0
+    val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    major > 2026 || (major == 2026 && minor >= 3)
+}
+
+val mcpActive = enableMcp.zip(platformSupportsMcp) { enabled, supported -> enabled && supported }
+
+if (mcpActive.get()) {
+    kotlin.sourceSets.named("main") { kotlin.srcDir("src/mcp/kotlin") }
+}
+
+dependencies {
+    if (mcpActive.get()) {
+        intellijPlatform {
+            // MCP API 只在 2026.3+ 的平台里才有
+            bundledPlugin("com.intellij.mcpServer")
+        }
     }
 }
 

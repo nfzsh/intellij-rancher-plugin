@@ -3,7 +3,6 @@ package com.github.nfzsh.intellijrancherplugin.actions
 import com.github.nfzsh.intellijrancherplugin.MyBundle
 import com.github.nfzsh.intellijrancherplugin.services.RancherInfoService
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.components.service
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.fileChooser.FileChooserFactory
@@ -25,7 +24,7 @@ import java.io.File
  */
 class PodFileTransfer(private val project: Project) {
 
-    private val service = project.service<RancherInfoService>()
+    private val service = project.getService(RancherInfoService::class.java)
 
     fun download(cluster: String, namespace: String, podName: String, startPath: String?) {
         val dialog = PodFileBrowserDialog(

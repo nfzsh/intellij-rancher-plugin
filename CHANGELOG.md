@@ -10,6 +10,30 @@
 - 基于 [IntelliJ Platform Plugin Template](https://github.com/JetBrains/intellij-platform-plugin-template) 创建初始项目脚手架。
 
 
+
+## [1.2.1] - 2025-12-07
+
+### Fixed
+- **修正兼容性声明**：`since-build` 由 231 改为 233（2023.3）。
+  1.2.0 在 2023.1 上会因 `NoSuchMethodError` 无法加载，原因是产物用 2026.3 平台编译，
+  字节码绑定了高版本才有的接口实现。
+- **改用最低支持版本编译**：编译目标由 2026.3.1 改为 2023.3.8，
+  产物天然兼容 233+，不再需要在每个版本上单独适配。
+- 把 9 处 `project.service<T>()` 换成 `getService(Class)`。
+  前者是较新平台才有的 Kotlin 扩展，在 2023.1 上会调用不存在的
+  `ServicesKt.serviceNotFoundError`。
+
+### Changed
+- **MCP 功能改为可选构建**：源码移至 `src/mcp/kotlin`，默认不参与编译打包。
+  原因：MCP Server 的 API 在 2026.2 → 2026.3 之间被整体重写
+  （`McpToolCategory` / `McpToolsProvider` 在 262 中不存在，
+  `McpToolDescriptor` 构造参数也不同），绑定 263 签名的字节码在 262 及以下无法运行。
+  需要 MCP 时用 `./gradlew buildPlugin -PenableMcp=true -PplatformVersion=2026.3.1`。
+
+### Known Notes
+- 默认构建覆盖 IntelliJ IDEA 2023.3 – 2026.3，**不含 MCP 功能**。
+- MCP 版本需单独构建，仅支持 2026.3+。
+
 ## [1.2.0] - 2025-12-07
 
 > 首个完整适配 2026.3 的版本：让插件在新 IDE 上可用，并补齐日常运维最常用的 Pod 文件操作。

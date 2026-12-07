@@ -4,7 +4,6 @@ import com.github.nfzsh.intellijrancherplugin.MyBundle
 import com.github.nfzsh.intellijrancherplugin.services.RancherInfoService
 import com.intellij.execution.filters.TextConsoleBuilderFactory
 import com.intellij.openapi.components.Service
-import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.Disposer
@@ -21,12 +20,13 @@ import com.intellij.ui.content.ContentManagerListener
 @Service(Service.Level.PROJECT)
 class RancherActionManager(private val project: Project) {
     
-    private val rancherInfoService = project.service<RancherInfoService>()
+    private val rancherInfoService = project.getService(RancherInfoService::class.java)
     private val remoteToolWindow = ToolWindowManager.getInstance(project).getToolWindow("Remote")
     private val deploymentEditorFactory = DeploymentEditorFactory(project)
     
     companion object {
-        fun getInstance(project: Project): RancherActionManager = project.service()
+        fun getInstance(project: Project): RancherActionManager =
+            project.getService(RancherActionManager::class.java)
     }
 
     /**

@@ -91,15 +91,6 @@
     <depends optional="true" config-file="rancher-mcp.xml">com.intellij.mcpServer</depends>
     <resource-bundle>messages.MyBundle</resource-bundle>
 
-    <!--
-      同时把工具 provider 直接注册在主描述符。
-      `config-file` 引用的文件在某些平台版本中不会被解析扩展点，
-      而这里用 optional 依赖，老版本 IDE 缺少 mcpServer 时会跳过这个扩展（不会崩溃）。
-    -->
-    <extensions defaultExtensionNs="com.intellij.mcpServer">
-        <mcpToolsProvider implementation="com.github.nfzsh.intellijrancherplugin.mcp.RancherToolsProvider"/>
-    </extensions>
-
     <extensions defaultExtensionNs="com.intellij">
         <projectConfigurable
                 id="com.github.nfzsh.intellijrancherplugin.settings"

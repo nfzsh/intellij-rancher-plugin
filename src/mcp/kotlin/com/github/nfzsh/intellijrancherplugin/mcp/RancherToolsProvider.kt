@@ -13,7 +13,6 @@ import com.intellij.mcpserver.McpToolCategory
 import com.intellij.mcpserver.McpToolDescriptor
 import com.intellij.mcpserver.McpToolSchema
 import com.intellij.mcpserver.McpToolsProvider
-import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
@@ -156,7 +155,7 @@ class RancherToolsProvider : McpToolsProvider {
         }
         val lines = mutableListOf<String>()
         projects.forEach { project ->
-            val infos = project.service<RancherInfoService>().basicInfo
+            val infos = project.getService(RancherInfoService::class.java).basicInfo
             if (infos.isEmpty()) {
                 lines += "[${project.name}] 尚未加载到集群数据。"
             } else {
@@ -199,7 +198,7 @@ class RancherToolsProvider : McpToolsProvider {
             return "已拒绝：文件下载属于写操作，请在 Settings 中开启「允许 AI 客户端执行写操作」。"
         }
         val target = project ?: resolveProjects().firstOrNull() ?: return "未找到 Rancher 项目。"
-        val service = target.service<RancherInfoService>()
+        val service = target.getService(RancherInfoService::class.java)
         val bytes = service.downloadFileFromPod(cluster, namespace, podName, remotePath)
             ?: return "下载失败，请检查路径与容器内是否有 cat/tar。"
         val file = resolveLocalPath(target, localPath) ?: return "本地路径非法：$localPath"
@@ -222,7 +221,7 @@ class RancherToolsProvider : McpToolsProvider {
         val target = project ?: resolveProjects().firstOrNull() ?: return "未找到 Rancher 项目。"
         val source = resolveLocalPath(target, localPath) ?: return "本地路径非法：$localPath"
         if (!source.isFile) return "本地文件不存在：$localPath"
-        val service = target.service<RancherInfoService>()
+        val service = target.getService(RancherInfoService::class.java)
         val ok = service.uploadFileToPod(cluster, namespace, podName, remoteDir, source.name, source.readBytes())
         return if (ok) "已上传 ${source.name} 到 $remoteDir" else "上传失败，请检查目录权限与容器内是否有 tar。"
     }
@@ -333,7 +332,7 @@ class RancherToolsProvider : McpToolsProvider {
             ?: ProjectManager.getInstance().openProjects.firstOrNull { !it.isDisposed }
 
     private fun resolveService(): RancherInfoService? =
-        currentProject()?.let { it.service<RancherInfoService>() }
+        currentProject()?.let { it.getService(RancherInfoService::class.java) }
 
     private fun resolveProjects(): List<Project> =
         ProjectManager.getInstance().openProjects.filter { !it.isDisposed }

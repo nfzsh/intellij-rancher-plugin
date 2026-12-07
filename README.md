@@ -24,8 +24,8 @@
     <li><strong>打开远程 Shell：</strong> 通过集成终端连接到 Docker 容器，进行调试和故障排除。</li>
     <li><strong>Browse &amp; Transfer Files:</strong> Browse the container filesystem and download single files or whole directories (packed as <code>tar.gz</code>), or upload local files into a pod.</li>
     <li><strong>浏览与传输文件：</strong> 浏览容器内目录，下载单个文件或整个目录（打包为 <code>tar.gz</code>），也可把本地文件上传到 Pod。</li>
-    <li><strong>AI / MCP Integration:</strong> Expose Rancher namespaces, workloads, deployment YAML and pod logs to AI clients (Claude Code, Junie, ...) via the IDE's built-in MCP Server. Write actions are opt-in.</li>
-    <li><strong>AI / MCP 集成：</strong> 通过 IDE 内置 MCP Server，把命名空间、工作负载、Deployment YAML 和 Pod 日志提供给 AI 客户端（Claude Code、Junie 等）。写操作需手动开启。</li>
+    <li><strong>AI / MCP Integration (optional build):</strong> exposes Rancher namespaces, workloads, deployment YAML and pod logs to AI clients via the IDE's built-in MCP Server. Requires IntelliJ IDEA 2026.3+ and a separate build with <code>-PenableMcp=true</code>.</li>
+    <li><strong>AI / MCP 集成（可选构建）：</strong> 通过 IDE 内置 MCP Server 向 AI 客户端提供命名空间、工作负载、Deployment YAML 和 Pod 日志。需要 IntelliJ IDEA 2026.3+，并用 <code>-PenableMcp=true</code> 单独构建。</li>
 </ul>
 
 <p>
