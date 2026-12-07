@@ -35,10 +35,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import java.awt.BorderLayout
 import javax.swing.*
+import com.intellij.ui.components.JBPanel
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreeSelectionModel
 
-class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Disposable {
+class ToolWindowPanel(private val project: Project) : JBPanel<JBPanel<*>>(BorderLayout()), Disposable {
 
     // updateActionsImmediately() 在新版 IDE 被标记为废弃，替代的 updateActionsAsync()
     // 从 2024.1 才提供；本插件支持到 2023.1，因此保留旧 API。
@@ -48,16 +49,17 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
     private var deploymentName = ""
     private var podName = ""
 
-    private var currentWorker: SwingWorker<JPanel, Void>? = null
+    private var currentWorker: SwingWorker<JBPanel<*>, Void>? = null
     private val rancherInfoService = project.getService(RancherInfoService::class.java)
     private val remoteToolWindow = ToolWindowManager.getInstance(project).getToolWindow("Remote")
     private val actionManager = RancherActionManager.getInstance(project)
-    val statusLabel = JLabel(MyBundle.message("ready")).apply {
+    // 用 JBLabel 而非 JLabel，保证字体与颜色跟随 IDE 主题
+    val statusLabel = com.intellij.ui.components.JBLabel(MyBundle.message("ready")).apply {
         horizontalAlignment = SwingConstants.LEFT
         border = JBEmptyBorder(5, 10, 5, 10)
         foreground = JBColor.GREEN
     }
-    private val contentPanel = JPanel(BorderLayout())
+    private val contentPanel = JBPanel<JBPanel<*>>(BorderLayout())
 
     // Action实例
     private val refreshAction = RefreshAction { reloadContent() }
@@ -109,7 +111,10 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
             setReservePlaceAutoPopupIcon(false)
         }
 
-        contentPanel.add(JLabel(MyBundle.message("loading"), SwingConstants.CENTER), BorderLayout.CENTER)
+        contentPanel.add(
+            com.intellij.ui.components.JBLabel(MyBundle.message("loading"), SwingConstants.CENTER),
+            BorderLayout.CENTER
+        )
         add(statusLabel, BorderLayout.NORTH)
         add(contentPanel, BorderLayout.CENTER)
         add(toolbar.component, BorderLayout.NORTH)
@@ -139,14 +144,14 @@ class ToolWindowPanel(private val project: Project) : JPanel(BorderLayout()), Di
         // 1. 设置状态为加载中
         statusLabel.text = MyBundle.message("loading_status")
 
-        val worker = object : SwingWorker<JPanel, Void>() {
-            override fun doInBackground(): JPanel {
+        val worker = object : SwingWorker<JBPanel<*>, Void>() {
+            override fun doInBackground(): JBPanel<*> {
                 // 连通性检查必须放在后台线程：
                 // 原实现在 EDT 上直接发起同步网络请求，Rancher 不可达时会把整个 IDE 卡住。
                 if (!rancherInfoService.checkReady()) {
                     throw IllegalStateException(MyBundle.message("check_settings"))
                 }
-                val panel = JPanel(BorderLayout())
+                val panel = JBPanel<JBPanel<*>>(BorderLayout())
                 val tree = createTree()
                 panel.add(JBScrollPane(tree).apply {
                     border = BorderFactory.createEmptyBorder(10, 10, 10, 10)

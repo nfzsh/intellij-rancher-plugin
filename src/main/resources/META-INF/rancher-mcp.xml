@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  仅在 IDE 捆绑了 MCP Server 插件（2025.3+）时加载。
+  仅在 IDE 捆绑了 MCP Server 插件时加载。
 
-  这里不写进主 plugin.xml，是因为 `com.intellij.mcpServer` 在老版本 IDE 中不存在：
-  若写成硬依赖，2023.1~2025.2 的用户会直接加载失败。
+  不写进主 plugin.xml，是因为 `com.intellij.mcpServer` 在老版本 IDE 中不存在：
+  若写成硬依赖，2023.1~2024.3 的用户会直接加载失败。
   改为可选依赖 + 独立配置文件后：
-  - 有 MCP Server 的 IDE：注册工具集，AI 客户端可用
+  - 有 MCP Server 的 IDE：注册工具，AI 客户端可用
   - 没有的：跳过本文件，插件主功能不受影响
+
+  扩展点命名空间用 `com.intellij.mcpServer`（该插件自己的命名空间），
+  与 JetBrains 官方示例一致；写成 `com.intellij` 会在老版本上解析失败。
 -->
 <idea-plugin>
-    <extensions defaultExtensionNs="com.intellij">
-        <mcpServer.mcpToolset implementation="com.github.nfzsh.intellijrancherplugin.mcp.RancherMcpToolset"/>
+    <extensions defaultExtensionNs="com.intellij.mcpServer">
+        <mcpToolsProvider implementation="com.github.nfzsh.intellijrancherplugin.mcp.RancherToolsProvider"/>
     </extensions>
 </idea-plugin>
