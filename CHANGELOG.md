@@ -19,6 +19,7 @@
   - `1.2.4-263`：`since-build=263`、`until-build=263.*`，覆盖 IntelliJ IDEA 2026.3+，包含 MCP 工具集。
   - 默认构建不再携带 MCP 类与扩展声明，避免在存在旧版 `com.intellij.mcpServer` 的 IDE 上加载不兼容实现。
   - `./gradlew buildPlugin -PenableMcp=true` 会自动切换平台、兼容范围与版本号。
+- 工具窗口工厂改用 Java 实现，消除 Kotlin 为旧式接口默认方法生成的桥接覆写，Plugin Verifier 不再报告 `INTERNAL_API_USAGES` 问题。
 
 ### Fixed
 - **修复合盖唤醒/断网瞬间弹出“加载内容失败: 请检查您的设置”模态框**：
