@@ -259,8 +259,25 @@ jobs:
             plugin-verifier-${{ matrix.variant }}-
 
       # Run Verify Plugin task and IntelliJ Plugin Verifier tool
+      # 依赖下载偶发 429/网络失败时自动重试；真正的验证问题立即失败，不掩盖兼容性错误。
       - name: Run Plugin Verification tasks
-        run: ./gradlew verifyPlugin ${{ matrix.gradleArgs }} -Dplugin.verifier.home.dir=${{ needs.prepare.outputs.pluginVerifierHomeDir }}
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            echo "Attempt ${attempt}/3: verifyPlugin ${{ matrix.variant }}"
+            if ./gradlew verifyPlugin ${{ matrix.gradleArgs }} -Dplugin.verifier.home.dir=${{ needs.prepare.outputs.pluginVerifierHomeDir }} 2>&1 | tee verify.log; then
+              exit 0
+            fi
+            if ! grep -qE 'Received status code 429|Too Many Requests|Could not GET|Could not download|Could not HEAD' verify.log; then
+              exit 1
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Transient dependency download failure, retrying in 20s..."
+            sleep 20
+          done
 
       # Collect Plugin Verifier Result
       - name: Collect Plugin Verifier Result
