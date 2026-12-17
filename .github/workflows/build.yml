@@ -62,10 +62,12 @@ jobs:
         run: |
           VERSION="$(grep -E '^pluginVersion[[:space:]]*=' gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]')"
           MCP_SUFFIX="$(grep -E '^mcpVersionSuffix[[:space:]]*=' gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]')"
-          CHANGELOG="$(./gradlew getChangelog --unreleased --no-header --console=plain -q 2>&1)" || {
-            echo "$CHANGELOG"
+          # 取当前版本（gradle.properties 的 pluginVersion）对应的 CHANGELOG 段落；
+          # 只捕获 stdout，避免 Gradle/JVM 的 stderr 警告混入 Release 说明。
+          if ! CHANGELOG="$(./gradlew getChangelog --no-header --console=plain -q)"; then
+            echo "Failed to read changelog for version $VERSION" >&2
             exit 1
-          }
+          fi
 
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "mcpVersion=${VERSION}-${MCP_SUFFIX}" >> $GITHUB_OUTPUT
