@@ -12,7 +12,41 @@ plugins {
 }
 
 group = providers.gradleProperty("pluginGroup").get()
-version = providers.gradleProperty("pluginVersion").get()
+
+/**
+ * 发布变体：
+ * - 默认构建（enableMcp=false）：2023.3 平台编译主代码，支持 233–262，不含 MCP。
+ * - MCP 构建（enableMcp=true）：2026.3.1 平台编译，含 MCP，仅支持 263+。
+ *
+ * 两个变体的兼容范围互斥，由 GitHub Actions 分别构建、验证并发布；
+ * Marketplace 会按用户 IDE 版本自动下发对应构建。
+ */
+val baseVersion = providers.gradleProperty("pluginVersion").get()
+val enableMcp = providers.gradleProperty("enableMcp")
+    .map(String::toBoolean)
+    .orElse(false)
+    .get()
+val effectiveVersion = if (enableMcp) {
+    "$baseVersion-${providers.gradleProperty("mcpVersionSuffix").get()}"
+} else {
+    baseVersion
+}
+val effectivePlatformVersion = if (enableMcp) {
+    providers.gradleProperty("mcpPlatformVersion").get()
+} else {
+    providers.gradleProperty("platformVersion").get()
+}
+val effectiveSinceBuild = if (enableMcp) {
+    providers.gradleProperty("mcpSinceBuild").get()
+} else {
+    providers.gradleProperty("pluginSinceBuild").get()
+}
+val effectiveUntilBuild = if (enableMcp) {
+    providers.gradleProperty("mcpUntilBuild").get()
+} else {
+    providers.gradleProperty("pluginUntilBuild").get()
+}
+version = effectiveVersion
 
 // Set the JVM language level used to build the project.
 // 2026.x 平台自身以 Java 25 字节码发布（class file major 69），
@@ -30,6 +64,22 @@ java {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+// MCP 源码与真实扩展描述文件仅在 MCP 变体中参与编译/打包；
+// 默认变体放入空 rancher-mcp.xml，避免在 2025.3–2026.2 等存在旧版
+// com.intellij.mcpServer 的 IDE 上加载不存在的 RancherToolsProvider。
+if (enableMcp) {
+    kotlin.sourceSets.named("main") {
+        kotlin.srcDir("src/mcp/kotlin")
+    }
+    sourceSets.named("main") {
+        resources.srcDir("src/mcp/resources")
+    }
+} else {
+    sourceSets.named("main") {
+        resources.srcDir("src/base/resources")
     }
 }
 
@@ -51,51 +101,11 @@ dependencies {
     implementation(libs.snakeyaml)
     // IntelliJ Platform Gradle Plugin Dependencies Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html
     intellijPlatform {
-        create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))
+        create(providers.gradleProperty("platformType").get(), effectivePlatformVersion)
         pluginVerifier()
         zipSigner()
         testFramework(TestFrameworkType.Platform)
-    }
-}
-
-/**
- * MCP 功能的编译期开关。
- *
- * ## 为什么需要它
- *
- * MCP Server 的 API 在 2026.2 → 2026.3 之间被整体重写：
- * 262 中不存在 McpToolCategory / McpToolsProvider，McpToolDescriptor 的构造参数也不同。
- * 若把 MCP 代码与主代码一起编译，产物会绑定 263 的签名，
- * 在 262 及更早版本加载时抛 NoSuchMethodError。
- *
- * ## 处理方式
- *
- * 1. MCP 源码放在 `src/mcp/kotlin`，不进主源集；
- * 2. 仅当 `enableMcp=true` 且目标平台为 2026.3+ 时，才把它加入编译与打包；
- * 3. 运行期由 `optional` 依赖 + `rancher-mcp.xml` 决定是否注册扩展点，
- *    老版本 IDE 缺少 mcpServer 时自动跳过，主功能不受影响。
- */
-val enableMcp = providers.gradleProperty("enableMcp")
-    .map(String::toBoolean)
-    .orElse(false)   // 默认关闭，保证在低版本平台上也能构建
-
-val platformVersionStr = providers.gradleProperty("platformVersion")
-val platformSupportsMcp = platformVersionStr.map { v ->
-    val parts = v.split('.')
-    val major = parts.getOrNull(0)?.toIntOrNull() ?: 0
-    val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    major > 2026 || (major == 2026 && minor >= 3)
-}
-
-val mcpActive = enableMcp.zip(platformSupportsMcp) { enabled, supported -> enabled && supported }
-
-if (mcpActive.get()) {
-    kotlin.sourceSets.named("main") { kotlin.srcDir("src/mcp/kotlin") }
-}
-
-dependencies {
-    if (mcpActive.get()) {
-        intellijPlatform {
+        if (enableMcp) {
             // MCP API 只在 2026.3+ 的平台里才有
             bundledPlugin("com.intellij.mcpServer")
         }
@@ -119,7 +129,7 @@ configurations.named("runtimeClasspath") {
 // Configure IntelliJ Platform Gradle Plugin - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-extension.html
 intellijPlatform {
     pluginConfiguration {
-        version = providers.gradleProperty("pluginVersion")
+        version = effectiveVersion
 
         // Extract the <!-- Plugin description --> section from README.md and provide for the plugin's manifest
         description = providers.fileContents(layout.projectDirectory.file("README.md")).asText.map {
@@ -136,6 +146,7 @@ intellijPlatform {
 
         val changelog = project.changelog // local variable for configuration cache compatibility
         // Get the latest available change notes from the changelog file
+        // MCP 变体版本号带 -263 后缀，更新日志仍按基础版本查找。
         changeNotes = providers.gradleProperty("pluginVersion").map { pluginVersion ->
             with(changelog) {
                 renderItem(
@@ -148,8 +159,8 @@ intellijPlatform {
         }
 
         ideaVersion {
-            sinceBuild = providers.gradleProperty("pluginSinceBuild")
-            untilBuild = providers.gradleProperty("pluginUntilBuild")
+            sinceBuild = effectiveSinceBuild
+            untilBuild = effectiveUntilBuild
         }
     }
 
@@ -164,6 +175,7 @@ intellijPlatform {
         // The pluginVersion is based on the SemVer (https://semver.org) and supports pre-release labels, like 2.1.7-alpha.3
         // Specify pre-release label to publish the plugin in a custom Release Channel automatically. Read more:
         // https://plugins.jetbrains.com/docs/intellij/deployment.html#specifying-a-release-channel
+        // MCP 变体的 -263 是平台目标后缀，不是发布渠道；渠道仍按基础版本号判断，默认发布到 Stable。
         channels = providers.gradleProperty("pluginVersion")
             .map { listOf(it.substringAfter('-', "").substringBefore('.').ifEmpty { "default" }) }
     }
@@ -179,6 +191,8 @@ intellijPlatform {
 changelog {
     groups.empty()
     repositoryUrl = providers.gradleProperty("pluginRepositoryUrl")
+    // project.version 对 MCP 变体会是 1.2.4-263，但 CHANGELOG 条目标题仍是 1.2.4。
+    version.set(baseVersion)
 }
 
 // Configure Gradle Kover Plugin - read more: https://github.com/Kotlin/kotlinx-kover#configuration

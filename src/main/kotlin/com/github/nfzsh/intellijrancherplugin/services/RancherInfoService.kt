@@ -85,9 +85,18 @@ class RancherInfoService(private val project: Project) : Disposable {
         ApplicationManager.getApplication().executeOnPooledThread {
             try {
                 val info = fetchInfoSync()
+                if (info == null) {
+                    // 网络抖动 / 休眠唤醒瞬间拉取失败：保留旧数据，也不发布加载完成事件。
+                    // 否则空拓扑会被 UI 当成「设置错误」，唤醒时弹模态框。
+                    return@executeOnPooledThread
+                }
                 ApplicationManager.getApplication().invokeLater {
+                    val previous = basicInfo
                     basicInfo = info
-                    project.messageBus.syncPublisher(RancherDataLoadedNotifier.TOPIC).onDataLoaded()
+                    // 仅在拓扑真正变化时通知 UI，避免每 60 秒无意义地重建整棵树。
+                    if (info != previous) {
+                        project.messageBus.syncPublisher(RancherDataLoadedNotifier.TOPIC).onDataLoaded()
+                    }
                 }
             } catch (e: Exception) {
                 thisLogger().warn("Failed to refresh Rancher info", e)
@@ -119,19 +128,26 @@ class RancherInfoService(private val project: Project) : Disposable {
      *
      * 通过 [RancherApiAdapter] 自适应：优先 K8s 代理，探测失败自动回落 v3，
      * 让同一份代码同时兼容新老 Rancher（v3 在官方已属 legacy，不保证向后兼容）。
+     *
+     * @return 成功时返回拓扑（可能为空）；所有请求都失败时返回 null，调用方据此保留旧数据。
      */
-    private fun fetchInfoSync(): MutableList<Triple<String, String, String>> {
+    private fun fetchInfoSync(): MutableList<Triple<String, String, String>>? {
         val adapter = RancherApiAdapter { path -> getJsonResponse(path) ?: RancherHttpResponse(0, "") }
-        val result = mutableListOf<Triple<String, String, String>>()
-        try {
-            adapter.loadTopology().forEach { ns ->
-                result.add(Triple(ns.cluster, ns.projectId, ns.namespace))
+        return try {
+            val namespaces = adapter.loadTopology()
+            if (!adapter.lastLoadSucceeded) {
+                thisLogger().warn("Failed to load Rancher topology via ${adapter.flavor}: no successful response")
+                return null
+            }
+            val result = namespaces.mapTo(mutableListOf()) { ns ->
+                Triple(ns.cluster, ns.projectId, ns.namespace)
             }
             thisLogger().info("Rancher topology loaded via ${adapter.flavor}: ${result.size} namespaces")
+            result
         } catch (e: Exception) {
             thisLogger().warn("Failed to load Rancher topology", e)
+            null
         }
-        return result
     }
 
     /* ------------------ 以下为原逻辑，仅改为同步版本 ------------------ */
@@ -806,6 +822,7 @@ class RancherInfoService(private val project: Project) : Disposable {
 
     override fun dispose() {
         refreshAlarm.cancelAllRequests()
+        autoRefreshAlarm.cancelAllRequests()
     }
 
     /* ------------------ 静态工具 ------------------ */

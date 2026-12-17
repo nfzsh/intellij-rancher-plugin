@@ -1,37 +1,37 @@
 # GitHub Actions Workflow is created for testing and preparing the plugin release in the following steps:
-# - Validate Gradle Wrapper.
-# - Run 'test' and 'verifyPlugin' tasks.
-# - Run Qodana inspections.
-# - Run the 'buildPlugin' task and prepare artifact for further tests.
-# - Run the 'runPluginVerifier' task.
+# - Prepare build properties.
+# - Build both plugin variants (default 233–262 and MCP 263+).
+# - Run tests and Qodana inspections.
+# - Run the 'verifyPlugin' task for both variants.
 # - Create a draft release.
 #
 # The workflow is triggered on push and pull_request events.
-#
-# GitHub Actions reference: https://help.github.com/en/actions
 #
 ## JBIJPPTPL
 
 name: Build
 on:
-  # Trigger the workflow on pushes to only the 'main' branch (this avoids duplicate checks being run e.g., for dependabot pull requests)
+  # Trigger the workflow on pushes to main or release branches (this avoids duplicate checks being run e.g., for dependabot pull requests)
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - 'release/**'
   # Trigger the workflow on any pull request
   pull_request:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-  
+
 jobs:
 
-  # Prepare environment and build the plugin
-  build:
-    name: Build
+  # Build metadata and shared outputs
+  prepare:
+    name: Prepare
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.properties.outputs.version }}
+      mcpVersion: ${{ steps.properties.outputs.mcpVersion }}
       changelog: ${{ steps.properties.outputs.changelog }}
       pluginVerifierHomeDir: ${{ steps.properties.outputs.pluginVerifierHomeDir }}
     steps:
@@ -49,7 +49,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: 21
+          java-version: 25
 
       # Setup Gradle
       - name: Setup Gradle
@@ -60,20 +60,61 @@ jobs:
         id: properties
         shell: bash
         run: |
-          PROPERTIES="$(./gradlew properties --console=plain -q)"
-          VERSION="$(echo "$PROPERTIES" | grep "^version:" | cut -f2- -d ' ')"
-          CHANGELOG="$(./gradlew getChangelog --unreleased --no-header --console=plain -q)"
+          VERSION="$(grep -E '^pluginVersion[[:space:]]*=' gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]')"
+          MCP_SUFFIX="$(grep -E '^mcpVersionSuffix[[:space:]]*=' gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]')"
+          CHANGELOG="$(./gradlew getChangelog --unreleased --no-header --console=plain -q 2>&1)" || {
+            echo "$CHANGELOG"
+            exit 1
+          }
 
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "mcpVersion=${VERSION}-${MCP_SUFFIX}" >> $GITHUB_OUTPUT
           echo "pluginVerifierHomeDir=~/.pluginVerifier" >> $GITHUB_OUTPUT
-          
+
           echo "changelog<<EOF" >> $GITHUB_OUTPUT
           echo "$CHANGELOG" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
+  # Build both variants: default (233–262, no MCP) and MCP (263+, with MCP)
+  build:
+    name: Build (${{ matrix.variant }})
+    needs: [ prepare ]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: base
+            gradleArgs: ""
+          - variant: mcp
+            gradleArgs: "-PenableMcp=true"
+    steps:
+
+      # Free GitHub Actions Environment Disk Space
+      - name: Maximize Build Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          large-packages: false
+
+      # Check out the current repository
+      - name: Fetch Sources
+        uses: actions/checkout@v4
+
+      # Set up Java environment for the next steps
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 25
+
+      # Setup Gradle
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       # Build plugin
       - name: Build plugin
-        run: ./gradlew buildPlugin
+        run: ./gradlew buildPlugin ${{ matrix.gradleArgs }}
 
       # Prepare plugin archive content for creating artifact
       - name: Prepare Plugin Artifact
@@ -81,10 +122,10 @@ jobs:
         shell: bash
         run: |
           cd ${{ github.workspace }}/build/distributions
-          FILENAME=`ls *.zip`
+          FILENAME="$(ls *.zip | head -n 1)"
           unzip "$FILENAME" -d content
 
-          echo "filename=${FILENAME:0:-4}" >> $GITHUB_OUTPUT
+          echo "filename=${FILENAME%.zip}" >> $GITHUB_OUTPUT
 
       # Store already-built plugin as an artifact for downloading
       - name: Upload artifact
@@ -109,7 +150,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: 21
+          java-version: 25
 
       # Setup Gradle
       - name: Setup Gradle
@@ -163,7 +204,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: 21
+          java-version: 25
 
       # Run Qodana inspections
       - name: Qodana - Code Inspection
@@ -171,11 +212,19 @@ jobs:
         with:
           cache-default-branch-only: true
 
-  # Run plugin structure verification along with IntelliJ Plugin Verifier
+  # Run plugin structure verification along with IntelliJ Plugin Verifier for both variants
   verify:
-    name: Verify plugin
-    needs: [ build ]
+    name: Verify plugin (${{ matrix.variant }})
+    needs: [ prepare, build ]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: base
+            gradleArgs: ""
+          - variant: mcp
+            gradleArgs: "-PenableMcp=true"
     steps:
 
       # Free GitHub Actions Environment Disk Space
@@ -194,7 +243,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: 21
+          java-version: 25
 
       # Setup Gradle
       - name: Setup Gradle
@@ -204,27 +253,29 @@ jobs:
       - name: Setup Plugin Verifier IDEs Cache
         uses: actions/cache@v4
         with:
-          path: ${{ needs.build.outputs.pluginVerifierHomeDir }}/ides
-          key: plugin-verifier-${{ hashFiles('build/listProductsReleases.txt') }}
+          path: ${{ needs.prepare.outputs.pluginVerifierHomeDir }}/ides
+          key: plugin-verifier-${{ matrix.variant }}-${{ hashFiles('gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            plugin-verifier-${{ matrix.variant }}-
 
       # Run Verify Plugin task and IntelliJ Plugin Verifier tool
       - name: Run Plugin Verification tasks
-        run: ./gradlew verifyPlugin -Dplugin.verifier.home.dir=${{ needs.build.outputs.pluginVerifierHomeDir }}
+        run: ./gradlew verifyPlugin ${{ matrix.gradleArgs }} -Dplugin.verifier.home.dir=${{ needs.prepare.outputs.pluginVerifierHomeDir }}
 
       # Collect Plugin Verifier Result
       - name: Collect Plugin Verifier Result
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: pluginVerifier-result
+          name: pluginVerifier-result-${{ matrix.variant }}
           path: ${{ github.workspace }}/build/reports/pluginVerifier
 
   # Prepare a draft release for GitHub Releases page for the manual verification
   # If accepted and published, release workflow would be triggered
   releaseDraft:
     name: Release draft
-    if: github.event_name != 'pull_request'
-    needs: [ build, test, inspectCode, verify ]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ prepare, build, test, inspectCode, verify ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -248,10 +299,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${{ needs.build.outputs.version }}" \
+          gh release create "v${{ needs.prepare.outputs.version }}" \
             --draft \
-            --title "v${{ needs.build.outputs.version }}" \
+            --title "v${{ needs.prepare.outputs.version }}" \
             --notes "$(cat << 'EOM'
-          ${{ needs.build.outputs.changelog }}
+          ${{ needs.prepare.outputs.changelog }}
+
+          ### Marketplace 构建
+          - `${{ needs.prepare.outputs.version }}`：IntelliJ IDEA 2023.3 – 2026.2（无 MCP）
+          - `${{ needs.prepare.outputs.mcpVersion }}`：IntelliJ IDEA 2026.3+（含 MCP）
           EOM
           )"

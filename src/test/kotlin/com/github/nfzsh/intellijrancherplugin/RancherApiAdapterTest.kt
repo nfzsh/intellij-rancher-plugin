@@ -4,6 +4,7 @@ import com.github.nfzsh.intellijrancherplugin.api.RancherApiAdapter
 import com.github.nfzsh.intellijrancherplugin.api.RancherApiFlavor
 import com.github.nfzsh.intellijrancherplugin.api.RancherHttpResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -136,6 +137,8 @@ class RancherApiAdapterTest {
         val adapter = RancherApiAdapter { RancherHttpResponse(500, "") }
         val result = adapter.loadTopology()
         assertTrue(result.isEmpty())
+        // 全部请求失败时必须标记失败，周期刷新据此保留旧数据、不通知 UI
+        assertFalse(adapter.lastLoadSucceeded)
     }
 
     @Test
@@ -146,5 +149,56 @@ class RancherApiAdapterTest {
         }
         // 不应抛出
         adapter.loadTopology()
+        assertFalse(adapter.lastLoadSucceeded)
+    }
+
+    @Test
+    fun proxyEmptyResultCountsAsSuccess() {
+        val adapter = RancherApiAdapter { path ->
+            when {
+                path.contains("management.cattle.io/v3/clusters") -> json("""{"items":[]}""")
+                path.contains("/api/v1/namespaces") -> json("""{"items":[]}""")
+                else -> RancherHttpResponse(404, "")
+            }
+        }
+
+        val result = adapter.loadTopology()
+
+        assertTrue(result.isEmpty())
+        assertTrue(adapter.lastLoadSucceeded)
+        assertEquals(RancherApiFlavor.K8S_PROXY, adapter.flavor)
+    }
+
+    @Test
+    fun v3ProjectsSucceededButNamespaceRequestFailedIsNotSuccess() {
+        val adapter = RancherApiAdapter { path ->
+            when {
+                path.contains("/k8s/clusters/") -> RancherHttpResponse(403, "")
+                path == "/v3/projects" -> json("""{"data":[{"id":"c-a:p1"}]}""")
+                else -> RancherHttpResponse(500, "")
+            }
+        }
+
+        val result = adapter.loadTopology()
+
+        assertTrue(result.isEmpty())
+        assertFalse(adapter.lastLoadSucceeded)
+        assertEquals(RancherApiFlavor.V3_NORMAN, adapter.flavor)
+    }
+
+    @Test
+    fun v3EmptyProjectsCountsAsSuccess() {
+        val adapter = RancherApiAdapter { path ->
+            when {
+                path.contains("/k8s/clusters/") -> RancherHttpResponse(403, "")
+                path == "/v3/projects" -> json("""{"data":[]}""")
+                else -> RancherHttpResponse(404, "")
+            }
+        }
+
+        val result = adapter.loadTopology()
+
+        assertTrue(result.isEmpty())
+        assertTrue(adapter.lastLoadSucceeded)
     }
 }

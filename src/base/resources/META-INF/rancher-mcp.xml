@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  默认构建（2023.3–2026.2 / 233–262）不包含 MCP 实现类。
+  保留一个空的附加配置文件，仅用于满足 plugin.xml 中的 optional 依赖声明：
+  这些版本若捆绑了旧版 com.intellij.mcpServer，平台会加载本文件，但其中没有扩展注册，
+  不会尝试加载不存在或签名不兼容的 RancherToolsProvider。
+  MCP 实现与真实扩展声明仅随 2026.3+（263）构建发布。
+-->
+<idea-plugin/>

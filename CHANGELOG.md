@@ -11,6 +11,23 @@
 
 
 
+## [1.2.4] - 2026-12-17
+
+### Changed
+- **按 IDE 主版本拆分两个发布构建**（由 GitHub Actions 自动构建、验证并发布，Marketplace 按 IDE 版本自动下发）：
+  - `1.2.4`：`since-build=233`、`until-build=262.*`，覆盖 IntelliJ IDEA 2023.3 – 2026.2，不含 MCP。
+  - `1.2.4-263`：`since-build=263`、`until-build=263.*`，覆盖 IntelliJ IDEA 2026.3+，包含 MCP 工具集。
+  - 默认构建不再携带 MCP 类与扩展声明，避免在存在旧版 `com.intellij.mcpServer` 的 IDE 上加载不兼容实现。
+  - `./gradlew buildPlugin -PenableMcp=true` 会自动切换平台、兼容范围与版本号。
+
+### Fixed
+- **修复合盖唤醒/断网瞬间弹出“加载内容失败: 请检查您的设置”模态框**：
+  - 适配层新增 `lastLoadSucceeded` 标记，区分「服务端确实返回空拓扑」与「网络失败兜底返回空列表」；
+    全部请求失败时 `fetchInfoSync()` 返回 null，不再把空列表写回缓存。
+  - 周期刷新仅在拓扑实际变化时发布 `RancherDataLoaded` 事件，避免每 60 秒无意义重建整棵树。
+  - 工具窗口加载失败改为状态栏提示，不再弹出模态错误框；网络恢复后下一次刷新自动成功。
+  - 工具窗口初始化时若已有拓扑则立即渲染，避免晚于首次加载创建时一直停在加载中。
+
 ## [1.2.3] - 2025-12-07
 
 ### Changed

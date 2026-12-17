@@ -15,6 +15,7 @@ import com.github.nfzsh.intellijrancherplugin.services.RancherInfoService
 import com.intellij.execution.filters.TextConsoleBuilderFactory
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.*
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.Disposer
@@ -71,18 +72,23 @@ class ToolWindowPanel(private val project: Project) : JBPanel<JBPanel<*>>(Border
         remoteLogAction.setEnabled(false)
         remoteShellAction.setEnabled(false)
         editDeploymentAction.setEnabled(false)
-        rancherInfoService.ensureLoaded()
 
         // 初始化 UI
         setupLayout()
         subscribeToConfigChanges()
-        // 监听 RancherInfoService 初始化完成事件
+        // 监听 RancherInfoService 初始化完成事件（仅在拓扑变化时触发）
         project.messageBus.connect(this)
             .subscribe(RancherDataLoadedNotifier.TOPIC, object : RancherDataLoadedListener {
                 override fun onDataLoaded() {
                     reloadContent()
                 }
             })
+        // 先订阅再触发加载，避免加载完成事件早于订阅而丢失
+        rancherInfoService.ensureLoaded()
+        // 面板可能晚于首次加载创建；此时不会再有事件，直接用已有拓扑渲染
+        if (rancherInfoService.basicInfo.isNotEmpty()) {
+            reloadContent()
+        }
     }
 
     // 保存ActionToolbar引用以便更新UI
@@ -117,7 +123,7 @@ class ToolWindowPanel(private val project: Project) : JBPanel<JBPanel<*>>(Border
     }
 
     private fun subscribeToConfigChanges() {
-        project.messageBus.connect().subscribe(ConfigChangeNotifier.topic, object : ConfigChangeListener {
+        project.messageBus.connect(this).subscribe(ConfigChangeNotifier.topic, object : ConfigChangeListener {
             override fun onConfigChanged() {
                 reloadContent()
             }
@@ -162,21 +168,20 @@ class ToolWindowPanel(private val project: Project) : JBPanel<JBPanel<*>>(Border
                         contentPanel.removeAll()
                         contentPanel.add(newContent, BorderLayout.CENTER)
                     }
-
-                    // 更新Action状态
+                    statusLabel.text = MyBundle.message("ready")
+                    statusLabel.toolTipText = null
+                } catch (e: Exception) {
+                    // 后台自动刷新 / 合盖唤醒瞬间网络可能尚未就绪，这里只在工具窗口内提示，
+                    // 不弹模态错误框打断用户；网络恢复后下一次刷新会自动成功。
+                    val cause = e.cause ?: e
+                    thisLogger().warn("Failed to reload Rancher content: ${cause.message}", cause)
+                    statusLabel.text = MyBundle.message("failed")
+                    statusLabel.toolTipText = cause.message ?: MyBundle.message("check_settings")
+                } finally {
+                    // 更新Action状态（成功/失败/取消都要复位）
                     refreshAction.setCancelMode(false)
                     refreshAction.setEnabled(true)
                     toolbar.updateActionsImmediately()
-
-                    statusLabel.text = MyBundle.message("ready")
-                } catch (e: Exception) {
-                    statusLabel.text = MyBundle.message("failed")
-                    Messages.showErrorDialog(
-                        project,
-                        MyBundle.message("load_failed", e.message ?: ""),
-                        MyBundle.message("error_title")
-                    )
-                } finally {
                     currentWorker = null
                     contentPanel.revalidate()
                     contentPanel.repaint()

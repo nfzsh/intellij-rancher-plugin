@@ -40,9 +40,21 @@ class RancherApiAdapter(
     @Volatile
     private var proxyAvailable: Boolean? = null
 
+    /**
+     * 最近一次 [loadTopology] 是否真正拿到了服务端响应。
+     *
+     * 网络中断/认证失败时适配层会兜底返回空列表，调用方无法只从空列表区分
+     * 「确实没有命名空间」与「根本没连上」。周期刷新依赖该标记决定是否更新缓存并通知 UI，
+     * 避免把休眠唤醒瞬间的断网误判为拓扑清空。
+     */
+    @Volatile
+    var lastLoadSucceeded: Boolean = false
+        private set
+
     fun invalidate() {
         proxyAvailable = null
         flavor = null
+        lastLoadSucceeded = false
     }
 
     /**
@@ -56,13 +68,17 @@ class RancherApiAdapter(
      * 因此这里以真正的拓扑接口是否成功为判据。
      */
     fun loadTopology(): List<RancherNamespace> {
+        lastLoadSucceeded = false
         val viaProxy = loadViaK8sProxy()
         if (viaProxy != null) {
             flavor = RancherApiFlavor.K8S_PROXY
+            lastLoadSucceeded = true
             return viaProxy
         }
         flavor = RancherApiFlavor.V3_NORMAN
-        return loadViaV3()
+        val (namespaces, succeeded) = loadViaV3()
+        lastLoadSucceeded = succeeded
+        return namespaces
     }
 
     /**
@@ -117,15 +133,22 @@ class RancherApiAdapter(
         return if (anySuccess) result else null
     }
 
-    /** Norman v3 实现，作为老部署的回退路径 */
-    private fun loadViaV3(): List<RancherNamespace> {
+    /**
+     * Norman v3 实现，作为老部署的回退路径。
+     *
+     * @return 解析出的命名空间，以及是否拿到了有效响应。
+     *   `/v3/projects` 返回空列表属于合法空拓扑；有项目但所有命名空间请求都失败则不算成功。
+     */
+    private fun loadViaV3(): Pair<List<RancherNamespace>, Boolean> {
         val result = mutableListOf<RancherNamespace>()
         val projects = try {
-            get("/v3/projects").asJsonObject()?.arrayOrNull("data") ?: return result
+            get("/v3/projects").asJsonObject()?.arrayOrNull("data")
         } catch (e: Exception) {
             thisLogger().debug("Load projects via v3 failed", e)
-            return result
-        }
+            null
+        } ?: return result to false
+
+        var namespacesLoaded = false
         projects.forEach { el ->
             val project = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
             val projectId = project.get("id")?.takeIf { !it.isJsonNull }?.asString ?: return@forEach
@@ -135,6 +158,7 @@ class RancherApiAdapter(
             } catch (e: Exception) {
                 null
             } ?: return@forEach
+            namespacesLoaded = true
 
             nsArray.forEach { nsEl ->
                 val ns = nsEl.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
@@ -143,7 +167,8 @@ class RancherApiAdapter(
                 result += RancherNamespace(cluster, projectId, nsId)
             }
         }
-        return result
+        val succeeded = projects.isEmpty() || namespacesLoaded
+        return result to succeeded
     }
 }
 
